@@ -24,8 +24,15 @@ class Reader : public grpc::ClientReadReactor<controller::LogEntry>
   }
   void OnReadDone(bool ok) override {
     if (ok) {
+      // // 获取当前时间点
+      auto now = std::chrono::system_clock::now();
+      // 转换为毫秒时间戳
+      auto millis = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        now.time_since_epoch())
+                        .count();
+      auto s = millis - log_entry_.timestamp();
       std::cout << "[ASYNC LOG RECEIVED] "
-                << " Time : " << log_entry_.timestamp()
+                << " Time : " << s << "millsecond"
                 << ", Level : " << log_entry_.level()
                 << ", Message : " << log_entry_.message() << std::endl;
       // 继续读取下一条日志
@@ -488,14 +495,14 @@ class ChatClient {
 
 int main(int argc, char** argv) {
   //std::string target_str = "192.168.68.200:50051";  // linux服务端地址
-  std::string target_str = "172.28.2.214:50051";  // 东楼linux服务端地址
-  //std::string target_str = "localhost:50051";
+  //std::string target_str = "172.28.2.214:50051";  // 东楼linux服务端地址
+  std::string target_str = "localhost:50051";
   auto channel =
       grpc::CreateChannel(target_str, grpc::InsecureChannelCredentials());
-  if (1) {
-    // 创建一个到服务端的 Channel
-    ControllerClient client(channel);
-
+  // 创建一个到服务端的 Channel
+  ControllerClient client(channel);
+  if (0) 
+  {
     // 1 使用异步一元调用
     auto future = client.GetVersionAsync();
     // 可以做其他工作...
@@ -516,35 +523,42 @@ int main(int argc, char** argv) {
         });
     while (!done) {
     }
-    std::cout << "3 GetVersionAsyncbyCallback respose." << version3 << std::endl;
+    std::cout << "3 GetVersionAsyncbyCallback respose." << version3
+              << std::endl;
     // 4 使用流式调用（阻塞）
     client.GetRealtimeLogs();
     std::cout << "4 GetRealtimeLogs completed." << std::endl;
     // 5 使用流式调用（异步）,但是主线程还是阻塞等待
     client.GetRealtimeLogsAsync();
     std::cout << "5 GetRealtimeLogsAsync completed." << std::endl;
+  }
+  if (1) 
+  {
     // 6 使用流式调用（异步）,主线程不阻塞
     auto reader = client.GetRealtimeLogsAsync1();
     //  主线程可以继续做其他工作
-    for (int i = 0; i < 10; ++i) {
-      std::cout << "Main thread working... " << i << std::endl;
-      std::this_thread::sleep_for(std::chrono::seconds(1));
+    //for (int i = 0; i < 10; ++i) {
+    //  std::cout << "Main thread working... " << i << std::endl;
+    //  std::this_thread::sleep_for(std::chrono::seconds(1));
 
-      // 示例：5秒后取消日志流
-      if (i == 5) {
-        std::cout << "Cancelling log stream..." << std::endl;
-        reader->Cancel();
-      }
-
-      // 定期清理已完成的读取器
-      if (i % 3 == 0) {
-        client.CleanupCompletedReaders();
-      }
-    }
+    //  // 示例：5秒后取消日志流
+    //  //if (i == 5) {
+    //  //  std::cout << "Cancelling log stream..." << std::endl;
+    //  //  reader->Cancel();
+    //  //}
+    //  
+    //  // 定期清理已完成的读取器
+    //  if (i % 3 == 0) {
+    //    client.CleanupCompletedReaders();
+    //  }
+    //}
+    reader->Await();
     std::cout << "6 GetRealtimeLogsAsync1 completed." << std::endl;
   }
+
   
-  if (1) {
+  
+  if (0) {
     // 创建一个到服务端的 Channel
     TransferClient transfer_client(channel);
     std::filesystem::path exe_path =
@@ -566,7 +580,7 @@ int main(int argc, char** argv) {
     }  
      std::cout << "8 uploadFile completed." << std::endl;
   }
-  if (1)
+  if (0)
   {
     // 9 使用双向流式调用（客户端异步，服务端异步）
     ChatClient chat_client(channel);

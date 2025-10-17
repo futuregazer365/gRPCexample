@@ -8,7 +8,7 @@
 #include <thread>
 #include <fstream>
 #include "controller.grpc.pb.h"
-
+#include <grpcpp/alarm.h>
 const int CHUNK_SIZE = 1024 * 1024 * 3;  // 每个文件块的大小 3MB
 
 
@@ -60,13 +60,15 @@ class LogStreamReactor : public grpc::ServerWriteReactor<controller::LogEntry> {
       : request_(*request)  // 保存请求的副本（如果需要的话）
   {
     std::cout << "Client subscribed for logs (Async Reactor)." << std::endl;
-    // 启动第一次写入
-    SendLog();
+    // 初始化时设置第一个定时器
+    SetNextLogTimer();
   }
 
   // 当流完成时（无论成功、失败或取消），此方法被调用
   void OnDone() override {
     std::cout << "LogStreamReactor: OnDone called. Cleaning up." << std::endl;
+    // 取消定时器，防止在对象销毁后触发回调
+    alarm_.Cancel();
     // 在这里释放所有与此 Reactor 相关的资源
     delete this;
   }
@@ -90,9 +92,9 @@ class LogStreamReactor : public grpc::ServerWriteReactor<controller::LogEntry> {
     }
 
     // 检查是否还有更多日志要发送
-    if (log_counter_ <= 10) {
+    if (log_counter_ <= 20) {
       // 如果上一次写入成功，就继续发送下一条
-      SendLog();
+      SetNextLogTimer();
     } else {
       // 所有日志都已发送完毕
       std::cout << "LogStreamReactor: Finished sending all logs." << std::endl;
@@ -102,10 +104,27 @@ class LogStreamReactor : public grpc::ServerWriteReactor<controller::LogEntry> {
   }
 
  private:
+
+  void SetNextLogTimer() {
+    // 计算绝对时间点
+    auto when = std::chrono::system_clock::now() + std::chrono::milliseconds(20);
+    // 设置定时器，触发时调用SendLog
+    alarm_.Set(when, [this](bool ok) {
+      if (ok) {
+        SendLog();
+      }
+    });
+  }
+
   void SendLog() {
     // 准备下一条日志
-    log_entry_.set_timestamp(
-        std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()));
+    // // 获取当前时间点
+    auto now = std::chrono::system_clock::now();
+    // 转换为毫秒时间戳
+    auto millis = std::chrono::duration_cast<std::chrono::milliseconds>(
+                      now.time_since_epoch())
+                      .count();
+    log_entry_.set_timestamp(millis);
     log_entry_.set_level("INFO");
     log_entry_.set_message("This is async log message number " +
                            std::to_string(log_counter_));
@@ -116,7 +135,7 @@ class LogStreamReactor : public grpc::ServerWriteReactor<controller::LogEntry> {
     // 重要提示：在异步模型中，长时间的 sleep 会阻塞处理其他事件的线程！
     // 在真实应用中，这里应该是快速的非阻塞操作。
     // 为了演示，我们仍然使用 sleep，但要意识到它的影响。
-    std::this_thread::sleep_for(std::chrono::seconds(1));
+    //std::this_thread::sleep_for(std::chrono::seconds(1));
 
     // 发起异步写入操作。我们传递 log_entry_ 的地址。
     // gRPC 会在 OnWriteDone 被调用之前保证这个地址是有效的。
@@ -125,7 +144,8 @@ class LogStreamReactor : public grpc::ServerWriteReactor<controller::LogEntry> {
 
   const controller::GetLogsRequest request_;
   controller::LogEntry log_entry_;  // 重用 LogEntry 对象以避免重复分配内存
-  int log_counter_ = 1;
+  int log_counter_ = 10;
+  grpc::Alarm alarm_;  // gRPC定时器对象
 };
 
 class ControllerServiceImpl final
