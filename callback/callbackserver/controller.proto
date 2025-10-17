@@ -1,0 +1,62 @@
+// 指定使用 proto3 语法
+syntax = "proto3";
+
+// 定义包名，避免命名冲突
+package controller;
+
+// GetVersion 服务的请求消息
+message GetVersionRequest {
+  // 消息字段，这里为空，因为获取版本不需要参数
+}
+
+// GetVersion 服务的响应消息
+message GetVersionResponse {
+  string version = 1; // 1 是字段的唯一编号，不是值
+}
+
+message GetLogsRequest {
+  // 可能包含过滤条件或其他参数
+  // 示例中未具体使用，但实际可能有字段
+  // 我们可以留空，或者未来加入一些过滤条件，比如日志级别
+  string level_filter = 1;
+}
+
+message LogEntry {
+  int64 timestamp = 1;  // 使用时间戳格式
+  string level = 2;     // 日志级别
+  string message = 3;   // 日志内容
+}
+
+message FileChunk {
+  bytes content = 1;    // 文件内容的字节流
+  string filename = 2;  // 文件名
+}
+
+message UploadStatus {
+  bool success = 1;     // 上传是否成功
+  int64 write_pos = 2;   // 收到文件的位置
+}
+
+message ClientMessage {
+  string message = 1; // 客户端发送的消息
+}
+
+message ServerMessage {
+  string message = 1; // 服务器发送的消息
+}
+
+// 定义我们的核心服务
+service Controller {
+
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse);
+
+  rpc GetRealtimeLogs(GetLogsRequest) returns (stream LogEntry);
+}
+service Transfer{
+    // 客户端流式 RPC，用于上传文件
+  rpc Upload(stream FileChunk) returns (UploadStatus);
+}
+
+service BidirectionalStreaming {
+  rpc Chat(stream ClientMessage) returns (stream ServerMessage);
+}
