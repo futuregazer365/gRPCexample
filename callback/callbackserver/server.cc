@@ -107,7 +107,7 @@ class LogStreamReactor : public grpc::ServerWriteReactor<controller::LogEntry> {
 
   void SetNextLogTimer() {
     // 计算绝对时间点
-    auto when = std::chrono::system_clock::now() + std::chrono::milliseconds(20);
+    auto when = std::chrono::system_clock::now() + std::chrono::milliseconds(2000);
     // 设置定时器，触发时调用SendLog
     alarm_.Set(when, [this](bool ok) {
       if (ok) {

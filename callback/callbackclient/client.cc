@@ -10,8 +10,10 @@
 #include <thread> // 用于 std::thread
 #include <filesystem> // 用于文件操作跨平台
 #include "controller.grpc.pb.h"  // 同样引入
+#include <grpcpp/alarm.h>// 异步定时器
 
-const int CHUNK_SIZE = 1024 * 1024 * 3;  // 每个文件块的大小 3MB
+const int CHUNK_SIZE = 1024 * 1024 * 3;    // 每个文件块的大小 3MB
+const int TARGET_RATE = 1024 * 1024 * 100;  // 目标速度100MB/s
 
 class Reader : public grpc::ClientReadReactor<controller::LogEntry> 
 {
@@ -84,6 +86,8 @@ class Writer : public ::grpc::ClientWriteReactor<controller::FileChunk>
       std::cerr << "Error: File not found" << std::endl;
       return;
     }
+    // 初始化发送时间
+    last_send_time_ = std::chrono::steady_clock::now();
     ReadChunk();
     StartWrite(&chunk);
     StartCall();
@@ -91,15 +95,18 @@ class Writer : public ::grpc::ClientWriteReactor<controller::FileChunk>
   void OnWriteDone(bool ok) override 
   {
     if (ok) {
-      ReadChunk();
-      StartWrite(&chunk);
+      //ReadChunk();
+      //StartWrite(&chunk);
+      SendDataApplyRateLimit(CHUNK_SIZE);
     } else {
       std::cout << "Failed to send chunk." << std::endl;
     }
   }
   void OnDone(const grpc::Status& status) override
   {
+    rate_limit_alarm_.Cancel();
     std::unique_lock<std::mutex> l(mu_);
+    len = response_.write_pos();
     status_ = status;
     done_ = true;
     cv_.notify_one();
@@ -120,7 +127,13 @@ class Writer : public ::grpc::ClientWriteReactor<controller::FileChunk>
 
   void Cancel() 
   {
+    rate_limit_alarm_.Cancel();
     context_.TryCancel(); 
+  }
+
+  unsigned long getLen() 
+  {
+    return len; 
   }
  private:
   void ReadChunk()
@@ -145,10 +158,46 @@ class Writer : public ::grpc::ClientWriteReactor<controller::FileChunk>
     len += infile.gcount();
 
   }
+
+  void SendDataApplyRateLimit(size_t bytes_sent) {
+    auto now = std::chrono::steady_clock::now();
+
+    // 计算按目标速率发送 bytes_sent 字节所需的微秒数
+    auto required_interval = std::chrono::microseconds(
+        static_cast<int64_t>(bytes_sent * 1000000LL / TARGET_RATE));
+
+    // 计算实际经过的时间
+    auto elapsed = now - last_send_time_;
+
+    // 如果实际时间间隔小于理论值，需要等待
+    if (elapsed < required_interval) {
+      auto wait_time = required_interval - elapsed;
+
+      // 把 wait_time 转为 system_clock::duration，用于构造 Alarm 的 deadline
+      auto wait_time_sys =
+          std::chrono::duration_cast<std::chrono::system_clock::duration>(
+              wait_time);
+      auto deadline = std::chrono::system_clock::now() + wait_time_sys;
+      // 使用Alarm实现非阻塞等待
+      rate_limit_alarm_.Set(deadline,
+                            [this,now](bool ok){
+                              if (ok) {
+                                this->last_send_time_ = now;
+                                ReadChunk();
+                                StartWrite(&chunk);
+                              }});
+    } else 
+    {
+      // 不需要等待，直接发送下一个块
+      last_send_time_ = now;
+      ReadChunk();
+      StartWrite(&chunk);
+    }
+  }
+
   grpc::ClientContext context_;
   controller::UploadStatus response_;
   controller::FileChunk chunk;
-  controller::UploadStatus uploadstatus;
   grpc::Status status_;
   std::ifstream infile;
   char* buffer;
@@ -157,7 +206,8 @@ class Writer : public ::grpc::ClientWriteReactor<controller::FileChunk>
   unsigned long len = 0;
   std::mutex mu_;
   std::condition_variable cv_;
-
+  std::chrono::steady_clock::time_point last_send_time_;
+  grpc::Alarm rate_limit_alarm_;
 };
 
 class Chatter: public grpc::ClientBidiReactor<controller::ClientMessage,
@@ -532,7 +582,7 @@ int main(int argc, char** argv) {
     client.GetRealtimeLogsAsync();
     std::cout << "5 GetRealtimeLogsAsync completed." << std::endl;
   }
-  if (1) 
+  if (0) 
   {
     // 6 使用流式调用（异步）,主线程不阻塞
     auto reader = client.GetRealtimeLogsAsync1();
@@ -558,7 +608,7 @@ int main(int argc, char** argv) {
 
   
   
-  if (0) {
+  if (1) {
     // 创建一个到服务端的 Channel
     TransferClient transfer_client(channel);
     std::filesystem::path exe_path =
@@ -567,18 +617,24 @@ int main(int argc, char** argv) {
     std::filesystem::path filename = exe_path / "3.0.1-test.331.zip";
     // 7 使用流式调用上传文件（客户端阻塞，服务端异步）
     //std::filesystem::path filename = "C:\\Users\\suzhexian\\repos\\grpc\\examples\\cpp\\callback\\callback\\x64\\Debug\\3.0.1-test.331.zip";
-    transfer_client.uploadFile(filename.string());
-    std::cout << "7 uploadFile completed." << std::endl;
+    //transfer_client.uploadFile(filename.string());
+    //std::cout << "7 uploadFile completed." << std::endl;
 
     // 8 使用流式调用上传文件（客户端异步，服务端异步）
     auto writer = transfer_client.uploadFileAsync(filename.string());
-    for (int i = 0; i < 10; ++i) {
-      std::cout << "Main thread working... " << i << std::endl;
-      std::this_thread::sleep_for(std::chrono::seconds(1));
-    }
+    auto start = std::chrono::steady_clock::now();
     while (!writer->IsDone()) {
-    }  
-     std::cout << "8 uploadFile completed." << std::endl;
+    }
+    long long len = writer->getLen();
+    auto end = std::chrono::steady_clock::now();
+    auto duration =
+        std::chrono::duration_cast<std::chrono::milliseconds>(end - start)
+            .count();
+    auto speed = (len * 1000.0) / duration / (1024 * 1024);
+    std::cout << "Actual Speed: " << speed
+              << " MB/s (Target: " << (TARGET_RATE / (1024.0 * 1024.0))
+              << " MB/s)" << std::endl;
+    std::cout << "8 uploadFile completed." << std::endl;
   }
   if (0)
   {
