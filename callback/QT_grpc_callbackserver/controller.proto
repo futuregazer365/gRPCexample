@@ -1,0 +1,19 @@
+// protoc --cpp_out=. --grpc_out=. --plugin=protoc-gen-grpc="C:\Program Files (x86)\grpc\debug\bin\grpc_cpp_plugin.exe" controller.proto
+syntax = "proto3";
+
+package controller;
+
+message GetSpinBox1Request {
+
+}
+
+message GetSpinBox1Resopnse {
+  int32 spinbox_value = 1; 
+}
+
+service Controller {
+
+  rpc GetSpinBox1(GetSpinBox1Request) returns (stream GetSpinBox1Resopnse);
+
+}
+

@@ -1,0 +1,99 @@
+#include "QT_grpc_callbackserver.h"
+QT_grpc_callbackserver* mainWindowPtr = nullptr;  // 全局指针，供服务实现类使用
+
+QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
+    : QMainWindow(parent)
+    , ui(new Ui::QT_grpc_callbackserverClass())
+{
+    ui->setupUi(this);
+    connect(ui->spinBox, &QSpinBox::valueChanged, this,
+          &QT_grpc_callbackserver::on_receive_qspinbox_valueChanged);
+    mainWindowPtr = this;  // 初始化全局指针
+    runServer();
+}
+
+QT_grpc_callbackserver::~QT_grpc_callbackserver()
+{
+    if (server) {
+        server->Shutdown();  // 关闭gRPC服务器
+        serverThread->wait();  // 等待服务器线程结束
+    }
+    serverThread->quit();
+    delete ui; 
+}
+
+void QT_grpc_callbackserver::SetCurrentReactor(GetSpinBox1Reactor* reactor) {
+    std::lock_guard<std::mutex> lock(reactorMutex);
+    currentReactor = reactor;
+}
+
+void QT_grpc_callbackserver::ClearCurrentReactor() 
+{
+    std::lock_guard<std::mutex> lock(reactorMutex);
+    currentReactor = nullptr;
+}
+
+void QT_grpc_callbackserver::runServer() 
+{
+    // 切勿阻塞主线程，影响UI响应
+    serverThread = QThread::create([this]() {
+    std::string server_address("0.0.0.0:50051");
+    ControllerServiceImpl service;
+    grpc::ServerBuilder builder;
+    builder.AddListeningPort(server_address, grpc::InsecureServerCredentials());
+    builder.RegisterService(&service);
+    server = builder.BuildAndStart();  
+    std::cout << "Async Reactor Server listening on " << server_address
+              << std::endl;
+    ui->textEdit->append("Async Reactor Server listening on " + QString(server_address.data()));
+    server->Wait();
+    });
+    serverThread->start();
+
+}
+
+void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value) 
+{
+    QString str = QString::number(value);
+    if (currentReactor) {
+      ui->textEdit->append(QString(u8"Has send message: ") + str);
+        currentReactor->sendSpinBoxValue(value);  // 触发gRPC流式写入
+    } else {
+      ui->textEdit->append(QString(u8"Client is not connected ") + str);
+    }
+}
+
+GetSpinBox1Reactor::GetSpinBox1Reactor()
+{
+    std::cout << "Client subscribed for logs (Async Reactor)." << std::endl;
+}
+
+void GetSpinBox1Reactor::OnDone() 
+{ 
+    if (mainWindowPtr) {
+    std::lock_guard<std::mutex> lock(mainWindowPtr->reactorMutex);
+      mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
+    }
+    delete this;
+}
+
+void GetSpinBox1Reactor::OnCancel() {}
+
+void GetSpinBox1Reactor::OnWriteDone(bool ok) {}
+
+void GetSpinBox1Reactor::sendSpinBoxValue(int value) 
+{
+    controller::GetSpinBox1Resopnse response;
+    response.set_spinbox_value(value);
+    StartWrite(&response); 
+}
+
+grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* ControllerServiceImpl::GetSpinBox1(
+    grpc::CallbackServerContext* context,
+    const controller::GetSpinBox1Request* request) 
+{
+  // 创建reactor时传入QT_grpc_callbackserver指针
+    auto reactor = new GetSpinBox1Reactor();
+    mainWindowPtr->SetCurrentReactor(reactor);
+    return reactor;
+}

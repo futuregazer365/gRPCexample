@@ -1,0 +1,60 @@
+#pragma once
+
+#include <QtWidgets/QMainWindow>
+#include "ui_QT_grpc_callbackserver.h"
+
+#include "controller.grpc.pb.h"
+#include <grpcpp/grpcpp.h>
+#include <QThread>
+QT_BEGIN_NAMESPACE
+namespace Ui { class QT_grpc_callbackserverClass; };
+QT_END_NAMESPACE
+
+
+class GetSpinBox1Reactor
+    : public grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse> {
+ public:
+  GetSpinBox1Reactor();
+  void OnDone() override;
+  void OnCancel() override;
+  void OnWriteDone(bool ok) override;
+  void sendSpinBoxValue(int value);
+
+ private:
+};
+
+class ControllerServiceImpl : public controller::Controller::CallbackService {
+ public:
+  grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* GetSpinBox1(
+      grpc::CallbackServerContext* context,
+      const controller::GetSpinBox1Request* request) override;
+};
+
+class QT_grpc_callbackserver : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    QT_grpc_callbackserver(QWidget *parent = nullptr);
+    ~QT_grpc_callbackserver();
+    void SetCurrentReactor(GetSpinBox1Reactor* reactor);
+
+    void ClearCurrentReactor();   
+    mutable std::mutex reactorMutex;  // 保护currentReactor的线程安全
+
+public slots:
+    void on_receive_qspinbox_valueChanged(int value);
+signals:
+    void send_value_changed(int value);
+private:
+    void runServer();
+    Ui::QT_grpc_callbackserverClass *ui;
+    std::unique_ptr<grpc::Server> server;
+    GetSpinBox1Reactor* currentReactor = nullptr;  // 保存当前活跃的reactor
+
+    QThread *serverThread;
+};
+
+
+
+

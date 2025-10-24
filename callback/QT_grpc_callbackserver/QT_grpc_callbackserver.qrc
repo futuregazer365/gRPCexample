@@ -1,0 +1,4 @@
+<RCC>
+    <qresource prefix="QT_grpc_callbackserver">
+    </qresource>
+</RCC>
