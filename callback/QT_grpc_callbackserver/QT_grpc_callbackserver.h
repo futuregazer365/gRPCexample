@@ -6,6 +6,7 @@
 #include "controller.grpc.pb.h"
 #include <grpcpp/grpcpp.h>
 #include <QThread>
+#include <QMap>
 QT_BEGIN_NAMESPACE
 namespace Ui { class QT_grpc_callbackserverClass; };
 QT_END_NAMESPACE
@@ -49,13 +50,14 @@ signals:
     void send_value_changed(int value);
     void serverShutdownComplete();
     void shutdownRequested();
+    
 
-private:
+   private:
+    Ui::QT_grpc_callbackserverClass* ui;
     void runServer();
-    Ui::QT_grpc_callbackserverClass *ui;
     std::unique_ptr<grpc::Server> server;
     GetSpinBox1Reactor* currentReactor = nullptr;  // 保存当前活跃的reactor
-
+    
     QThread *serverThread;
 };
 

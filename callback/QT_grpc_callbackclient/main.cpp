@@ -7,8 +7,12 @@ int main(int argc, char *argv[])
     auto channel =
         grpc::CreateChannel(target_str, grpc::InsecureChannelCredentials());
     ControllerClient client(channel);
-    auto reader = client.GetSpinBox1Async();
-    auto status = reader->Await();
+    {
+      auto reader = client.GetSpinBox1Async();
+      while (!reader->IsDone()) {
+      }
+    }
     std::cout << "1 GetSpinBox1Async completed." << std::endl;
-    return app.exec();
+    //return app.exec();
+    return 0;
 }

@@ -23,8 +23,11 @@ void GetSpinBox1Reader::OnReadDone(bool ok)
                 << " Time : " << s << "millsecond"
                 << ", VALUE : " << response_.spinbox_value()
                 << std::endl;
+      Cancel();  // 只读取一条日志后取消订阅
       // 继续读取下一条日志
-      StartRead(&response_);
+      //StartRead(&response_);
+    } else {
+
     }
 }
 

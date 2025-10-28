@@ -16,6 +16,7 @@
 #include <QtWidgets/QMainWindow>
 #include <QtWidgets/QMenu>
 #include <QtWidgets/QMenuBar>
+#include <QtWidgets/QPushButton>
 #include <QtWidgets/QSpinBox>
 #include <QtWidgets/QStatusBar>
 #include <QtWidgets/QTextEdit>
@@ -32,6 +33,7 @@ public:
     QSpinBox *spinBox;
     QDoubleSpinBox *doubleSpinBox;
     QTextEdit *textEdit;
+    QPushButton *pushButton;
     QMenuBar *menuBar;
     QMenu *menu;
     QToolBar *mainToolBar;
@@ -55,6 +57,9 @@ public:
         textEdit = new QTextEdit(centralWidget);
         textEdit->setObjectName("textEdit");
         textEdit->setGeometry(QRect(40, 130, 521, 201));
+        pushButton = new QPushButton(centralWidget);
+        pushButton->setObjectName("pushButton");
+        pushButton->setGeometry(QRect(230, 40, 141, 31));
         QT_grpc_callbackserverClass->setCentralWidget(centralWidget);
         menuBar = new QMenuBar(QT_grpc_callbackserverClass);
         menuBar->setObjectName("menuBar");
@@ -81,6 +86,7 @@ public:
     {
         QT_grpc_callbackserverClass->setWindowTitle(QCoreApplication::translate("QT_grpc_callbackserverClass", "QT_grpc_callbackserver", nullptr));
         actionaction1->setText(QCoreApplication::translate("QT_grpc_callbackserverClass", "action1\\", nullptr));
+        pushButton->setText(QCoreApplication::translate("QT_grpc_callbackserverClass", "\346\234\215\345\212\241\345\231\250\345\205\263\346\234\272", nullptr));
         menu->setTitle(QCoreApplication::translate("QT_grpc_callbackserverClass", "\350\217\234\345\215\225", nullptr));
     } // retranslateUi
 

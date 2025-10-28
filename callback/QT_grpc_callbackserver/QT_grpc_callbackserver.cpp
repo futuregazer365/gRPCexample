@@ -51,9 +51,6 @@ void QT_grpc_callbackserver::on_shutdownButton_clicked()
         emit shutdownRequested();
         ui->textEdit->append("Shutdown initiated (will complete shortly)...");
     }
-    //auto shutdown_time =
-    //  std::chrono::system_clock::now() + std::chrono::milliseconds(100);
-    //server->Shutdown(shutdown_time);  // 通知 gRPC 停止接收请求
 }
 
 void QT_grpc_callbackserver::runServer() {
@@ -109,12 +106,24 @@ void GetSpinBox1Reactor::OnDone()
     if (mainWindowPtr) {
       mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
     }
+
     delete this;
 }
 
-void GetSpinBox1Reactor::OnCancel() {}
+void GetSpinBox1Reactor::OnCancel()
+{
+  if (mainWindowPtr) {
+    mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
+    Finish(grpc::Status::OK);
+  }
+}
 
-void GetSpinBox1Reactor::OnWriteDone(bool ok) {}
+void GetSpinBox1Reactor::OnWriteDone(bool ok) 
+{
+  if (!ok) {
+    Finish(grpc::Status::OK);
+  }
+}
 
 void GetSpinBox1Reactor::sendSpinBoxValue(int value) 
 {
