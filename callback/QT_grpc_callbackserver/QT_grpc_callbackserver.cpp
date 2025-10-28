@@ -8,16 +8,18 @@ QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
     ui->setupUi(this);
     connect(ui->spinBox, &QSpinBox::valueChanged, this,
           &QT_grpc_callbackserver::on_receive_qspinbox_valueChanged);
+    connect(ui->pushButton, &QPushButton::clicked, this,
+            &QT_grpc_callbackserver::on_shutdownButton_clicked);
+    connect(this, &QT_grpc_callbackserver::serverShutdownComplete, [this]() {
+      ui->textEdit->append("Server shutdown complete.");
+      ui->pushButton->setEnabled(true);
+    });
     mainWindowPtr = this;  // 初始化全局指针
     runServer();
 }
 
 QT_grpc_callbackserver::~QT_grpc_callbackserver()
 {
-    if (server) {
-        server->Shutdown();  // 关闭gRPC服务器
-        serverThread->wait();  // 等待服务器线程结束
-    }
     serverThread->quit();
     delete ui; 
 }
@@ -27,14 +29,34 @@ void QT_grpc_callbackserver::SetCurrentReactor(GetSpinBox1Reactor* reactor) {
     currentReactor = reactor;
 }
 
+void QT_grpc_callbackserver::FinishCurrentReactorService() 
+{
+    std::lock_guard<std::mutex> lock(reactorMutex);
+    currentReactor->Finish(grpc::Status::OK);
+}
+
 void QT_grpc_callbackserver::ClearCurrentReactor() 
 {
     std::lock_guard<std::mutex> lock(reactorMutex);
     currentReactor = nullptr;
 }
 
-void QT_grpc_callbackserver::runServer() 
+void QT_grpc_callbackserver::on_shutdownButton_clicked() 
 {
+    if (currentReactor)
+    {
+        ui->pushButton->setEnabled(false);  // 防止重复点击
+        ui->textEdit->append("Shutting down server...");
+        FinishCurrentReactorService();
+        emit shutdownRequested();
+        ui->textEdit->append("Shutdown initiated (will complete shortly)...");
+    }
+    //auto shutdown_time =
+    //  std::chrono::system_clock::now() + std::chrono::milliseconds(100);
+    //server->Shutdown(shutdown_time);  // 通知 gRPC 停止接收请求
+}
+
+void QT_grpc_callbackserver::runServer() {
     // 切勿阻塞主线程，影响UI响应
     serverThread = QThread::create([this]() {
     std::string server_address("0.0.0.0:50051");
@@ -46,7 +68,21 @@ void QT_grpc_callbackserver::runServer()
     std::cout << "Async Reactor Server listening on " << server_address
               << std::endl;
     ui->textEdit->append("Async Reactor Server listening on " + QString(server_address.data()));
-    server->Wait();
+    
+     // 添加 shutdown 处理
+    QObject::connect(
+        this, &QT_grpc_callbackserver::shutdownRequested,
+        [this]() {  
+          if (server) {     
+            server->Shutdown(std::chrono::system_clock::now() +
+                             std::chrono::milliseconds(1000));
+            server->Wait();  // 等待直至服务器完全关闭
+          }
+          emit serverShutdownComplete();  // 通知UI
+        }
+        );
+    
+    server->Wait();// 等待直至服务器完全关闭
     });
     serverThread->start();
 
@@ -71,7 +107,6 @@ GetSpinBox1Reactor::GetSpinBox1Reactor()
 void GetSpinBox1Reactor::OnDone() 
 { 
     if (mainWindowPtr) {
-    std::lock_guard<std::mutex> lock(mainWindowPtr->reactorMutex);
       mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
     }
     delete this;

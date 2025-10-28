@@ -38,14 +38,18 @@ public:
     QT_grpc_callbackserver(QWidget *parent = nullptr);
     ~QT_grpc_callbackserver();
     void SetCurrentReactor(GetSpinBox1Reactor* reactor);
-
+    void FinishCurrentReactorService();
     void ClearCurrentReactor();   
     mutable std::mutex reactorMutex;  // 保护currentReactor的线程安全
 
 public slots:
     void on_receive_qspinbox_valueChanged(int value);
+    void on_shutdownButton_clicked();
 signals:
     void send_value_changed(int value);
+    void serverShutdownComplete();
+    void shutdownRequested();
+
 private:
     void runServer();
     Ui::QT_grpc_callbackserverClass *ui;

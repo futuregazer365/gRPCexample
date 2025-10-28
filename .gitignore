@@ -2,3 +2,12 @@ callback/.vs
 callback/callbackclient/x64
 callback/callbackserver/x64
 callback/x64/Debug
+/callback/callbackclient/callbackclient/Debug/qt
+/callback/callbackclient/callbackclient/Release/qt
+/callback/callbackclient/callbackclient/x64
+*.qtvscr
+/callback/callbackserver/callbackserver
+*.tlog
+*.obj
+/callback/QT_grpc_callbackclient/x64/Debug
+/callback/x64/Release
