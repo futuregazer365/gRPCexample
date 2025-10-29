@@ -1,5 +1,6 @@
 #include "QT_grpc_callbackserver.h"
-QT_grpc_callbackserver* mainWindowPtr = nullptr;  // 全局指针，供服务实现类使用
+QT_grpc_callbackserver* mainWindowPtr =
+    nullptr;  // 全局指针声明，单读单写无需加锁
 
 QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
     : QMainWindow(parent)
@@ -24,21 +25,10 @@ QT_grpc_callbackserver::~QT_grpc_callbackserver()
     delete ui; 
 }
 
-void QT_grpc_callbackserver::SetCurrentReactor(GetSpinBox1Reactor* reactor) {
-    std::lock_guard<std::mutex> lock(reactorMutex);
-    currentReactor = reactor;
-}
-
-void QT_grpc_callbackserver::FinishCurrentReactorService() 
-{
-    std::lock_guard<std::mutex> lock(reactorMutex);
-    currentReactor->Finish(grpc::Status::OK);
-}
-
 void QT_grpc_callbackserver::FinishCurrentReactorService(
     GetSpinBox1Reactor* reactor) 
 { 
-    std::lock_guard<std::mutex> lock(reactorMutex);
+    std::lock_guard<std::mutex> lock(reactorMapMutex);
     for (auto it = reactorMap.begin(); it != reactorMap.end(); ++it) {
     if (it.value() == reactor) {
         it.value()->Finish(grpc::Status::OK);
@@ -49,34 +39,28 @@ void QT_grpc_callbackserver::FinishCurrentReactorService(
 
 void QT_grpc_callbackserver::FinsihAllReactorServices() 
 {
-  std::lock_guard<std::mutex> lock(reactorMutex);
-  for (auto it = reactorMap.begin(); it != reactorMap.end(); ++it) {
-      it.value()->Finish(grpc::Status::OK);
-  }
-}
-
-void QT_grpc_callbackserver::ClearCurrentReactor() 
-{
-    std::lock_guard<std::mutex> lock(reactorMutex);
-    currentReactor = nullptr;
+    std::lock_guard<std::mutex> lock(reactorMapMutex);
+    for (auto it = reactorMap.begin(); it != reactorMap.end(); ++it) {
+        it.value()->Finish(grpc::Status::OK);
+    }
 }
 
 void QT_grpc_callbackserver::AddReactor(quint64 id,
                                         GetSpinBox1Reactor* reactor) 
 {
-    std::lock_guard<std::mutex> lock(reactorMutex);
+  std::lock_guard<std::mutex> lock(reactorMapMutex);
     reactorMap[id] = reactor;
 }
 
 void QT_grpc_callbackserver::RemoveReactor(quint64 id) 
 { 
-    std::lock_guard<std::mutex> lock(reactorMutex);
+    std::lock_guard<std::mutex> lock(reactorMapMutex);
     reactorMap.erase(reactorMap.find(id));
 }
 
 void QT_grpc_callbackserver::RemoveReactor(GetSpinBox1Reactor* reactor)
 {
-    std::lock_guard<std::mutex> lock(reactorMutex);
+  std::lock_guard<std::mutex> lock(reactorMapMutex);
     for (auto it = reactorMap.begin(); it != reactorMap.end(); ++it) {
         if (it.value() == reactor) {
             reactorMap.erase(it);
@@ -88,21 +72,15 @@ void QT_grpc_callbackserver::RemoveReactor(GetSpinBox1Reactor* reactor)
 
 void QT_grpc_callbackserver::on_shutdownButton_clicked() 
 {
-  if (reactorMap.size()) {
-    ui->pushButton->setEnabled(false);  // 防止重复点击
-    ui->textEdit->append("Shutting down server...");
-    FinsihAllReactorServices();
-    emit shutdownRequested();
-    ui->textEdit->append("Shutdown initiated (will complete shortly)...");
-  }  
-  //if (currentReactor)
-  //  {
-  //      ui->pushButton->setEnabled(false);  // 防止重复点击
-  //      ui->textEdit->append("Shutting down server...");
-  //      FinishCurrentReactorService();
-  //      emit shutdownRequested();
-  //      ui->textEdit->append("Shutdown initiated (will complete shortly)...");
-  //  }
+    std::unique_lock<std::mutex> lock(reactorMapMutex);
+    if (reactorMap.size()) {
+      lock.unlock();
+      ui->pushButton->setEnabled(false);  // 防止重复点击
+      ui->textEdit->append("Shutting down server...");
+      FinsihAllReactorServices();
+      ui->textEdit->append("Shutdown initiated (will complete shortly)...");
+      emit shutdownRequested();
+    }  
 }
 
 void QT_grpc_callbackserver::runServer() {
@@ -140,7 +118,7 @@ void QT_grpc_callbackserver::runServer() {
 void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value) 
 {
     QString str = QString::number(value);
-    std::lock_guard<std::mutex> lock(reactorMutex);
+    std::lock_guard<std::mutex> lock(reactorMapMutex);
     if (reactorMap.size()) {
         ui->textEdit->append(QString(u8"Has send message: ") + str);
         for (auto it = reactorMap.begin(); it != reactorMap.end(); it++) {
@@ -149,12 +127,6 @@ void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value)
     } else {
         ui->textEdit->append(QString(u8"Client is not connected ") + str);
     }
-    //if (currentReactor) {
-    //  ui->textEdit->append(QString(u8"Has send message: ") + str);
-    //    currentReactor->sendSpinBoxValue(value);  // 触发gRPC流式写入
-    //} else {
-    //  ui->textEdit->append(QString(u8"Client is not connected ") + str);
-    //}
 }
 
 GetSpinBox1Reactor::GetSpinBox1Reactor()
@@ -184,14 +156,44 @@ void GetSpinBox1Reactor::OnWriteDone(bool ok)
 {
   if (!ok) {
     Finish(grpc::Status::OK);
+    return;
   }
-  std::cout << "has written spinbox value to client." << std::endl;
+  bool shouldStartWrite = false;
+  int valueToWrite = 0;
+  {
+    std::lock_guard<std::mutex> lock(writeMutex);
+    if (hasNewValue) {
+      valueToWrite = latestValue;
+      hasNewValue = false;
+      shouldStartWrite = true;
+    } else {
+      isWriting = false;
+    }
+  }
+  if (shouldStartWrite) {
+    response.set_spinbox_value(valueToWrite);
+    StartWrite(&response);
+  }
 }
 
 void GetSpinBox1Reactor::sendSpinBoxValue(int value) 
 {
+  bool shouldStartWrite = false;
+  {
+    std::lock_guard<std::mutex> lock(writeMutex);
+    latestValue = value;
+    hasNewValue = true;
+    if (!isWriting) {
+      isWriting = true;
+      hasNewValue = false;
+      shouldStartWrite = true;
+    }
+  }
+  if (shouldStartWrite) {
     response.set_spinbox_value(value);
-    StartWrite(&response); 
+    StartWrite(&response);  
+  }
+ 
 }
 
 grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* ControllerServiceImpl::GetSpinBox1(
@@ -200,7 +202,6 @@ grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* ControllerServiceImpl
 {
   // 创建reactor时传入QT_grpc_callbackserver指针
     auto reactor = new GetSpinBox1Reactor();
-    mainWindowPtr->SetCurrentReactor(reactor);
     mainWindowPtr->AddReactor(reinterpret_cast<quint64>(reactor), reactor);
     return reactor;
 }
