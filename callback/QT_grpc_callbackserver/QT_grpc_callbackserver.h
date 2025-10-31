@@ -80,6 +80,7 @@ public:
     void RemoveReactor(GetSpinBox1Reactor* reactor);
     mutable std::mutex reactorMapMutex;  // 保护reactorMapMutex的线程安全
     void SetuiTextEditAppend(const QString& text);
+    qint64 getSpinBoxValue();
    public slots:
     void on_receive_qspinbox_valueChanged(int value);
     void on_shutdownButton_clicked();

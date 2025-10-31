@@ -7,7 +7,6 @@ QT_grpc_callbackserver* mainWindowPtr =
 
 QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
     : QMainWindow(parent),
-      m_workerThread(new QThread(this)),
     ui(new Ui::QT_grpc_callbackserverClass())
 {
     ui->setupUi(this);
@@ -20,26 +19,15 @@ QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
         ui->pushButton->setEnabled(true);
     });
 
-    auto spinBoxValueGetter = [this]() -> int64_t {
-      return static_cast<int64_t>(ui->spinBox->value());
-    };
-    m_worker = new MonitorWorker(spinBoxValueGetter, this);
-    // 连接信号槽
-    connect(m_worker, &MonitorWorker::valueChanged, this,
-            &QT_grpc_callbackserver::onValueChanged);
-    connect(m_workerThread, &QThread::finished, m_worker,
-            &QObject::deleteLater);
-    connect(m_worker, &MonitorWorker::finished, m_workerThread, &QThread::quit);
-   
-
     mainWindowPtr = this;  // 初始化全局指针
     runServer();
+    runMonitor(); 
     // 将worker移动到线程
-    m_worker->moveToThread(m_workerThread);
+    //m_worker->moveToThread(m_workerThread);
     // 启动线程并开始监视
-    m_workerThread->start();
-    QMetaObject::invokeMethod(m_worker, "startMonitoring",
-                              Q_ARG(int, 50));  // 50ms间隔
+    //m_workerThread->start();
+    //QMetaObject::invokeMethod(m_worker, "startMonitoring",
+                              //Q_ARG(int, 50));  // 50ms间隔
 
     //m_workerThread = QThread::create([this]() 
     //{
@@ -127,6 +115,11 @@ void QT_grpc_callbackserver::SetuiTextEditAppend(const QString& text)
   ui->textEdit->append(text);
 }
 
+qint64 QT_grpc_callbackserver::getSpinBoxValue() 
+{
+  return static_cast<qint64>(ui->spinBox->value());
+}
+
 void QT_grpc_callbackserver::on_shutdownButton_clicked() 
 {
     std::unique_lock<std::mutex> lock(reactorMapMutex);
@@ -176,7 +169,61 @@ void QT_grpc_callbackserver::runServer()
 
 void QT_grpc_callbackserver::runMonitor() 
 {
-  
+  //注意：
+  //1、父对象在另一个线程，不能作为子对象的 parent
+  //2、跨线程访问 UI 元素是不安全的，需要通过信号槽机制进行通信，或invokeMethod
+  m_workerThread = new QThread(this);
+  auto spinBoxValueGetter = [this]() -> int64_t {
+    // 在 worker 线程中，使用 BlockingQueuedConnection 从主线程安全获得值
+    qint64 value = 0;
+    //直接的同步跨线程调用方式。它会把调用转发到主线程并阻塞调用线程直到返回
+    QMetaObject::invokeMethod(this, "getSpinBoxValue",
+                              Qt::BlockingQueuedConnection,
+                              Q_RETURN_ARG(qint64, value));
+    return static_cast<int64_t>(value);
+  };
+  // 不为 worker 指定 parent，避免跨线程父子关系
+  m_worker = new MonitorWorker(spinBoxValueGetter);
+  // 把 worker 移动到线程（必须在 start 之前）
+  m_worker->moveToThread(m_workerThread);
+  // 信号槽使用队列连接，保证跨线程安全
+  connect(m_worker, &MonitorWorker::valueChanged, this,
+          &QT_grpc_callbackserver::onValueChanged, Qt::QueuedConnection);
+  connect(
+      m_worker, &MonitorWorker::errorOccurred, this,
+      [this](const QString& msg) { ui->textEdit->append(msg); },
+      Qt::QueuedConnection);
+
+  // 线程结束时 delete worker（在 worker 所在线程安全触发 deleteLater）
+  connect(m_workerThread, &QThread::finished, m_worker, &QObject::deleteLater,
+          Qt::QueuedConnection);
+  connect(m_worker, &MonitorWorker::finished, m_workerThread, &QThread::quit,
+          Qt::QueuedConnection);
+
+  m_workerThread->start();
+
+  // 在 worker 所在线程调用 startMonitoring（使用队列方式调用）
+  QMetaObject::invokeMethod(m_worker, "startMonitoring", Qt::QueuedConnection, 
+                            Q_ARG(int, 50));
+
+
+
+  // m_workerThread = QThread::create([this]()
+  //{
+  //  auto spinBoxValueGetter = [this]() -> int64_t {
+  //    return static_cast<int64_t>(ui->spinBox->value());
+  //  };
+  //  m_worker = new MonitorWorker(spinBoxValueGetter, this);
+  //  // 连接信号槽
+  //  connect(m_worker, &MonitorWorker::valueChanged, this,
+  //          &QT_grpc_callbackserver::onValueChanged);
+  //  connect(m_workerThread, &QThread::finished, m_worker,
+  //          &QObject::deleteLater);
+  //  connect(m_worker, &MonitorWorker::finished, m_workerThread, &QThread::quit);
+  //  QMetaObject::invokeMethod(m_worker, "startMonitoring",
+  //                            Q_ARG(int, 50));  // 50ms间隔
+  //  });
+  //m_workerThread->start();
 }
 
 void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value) 
