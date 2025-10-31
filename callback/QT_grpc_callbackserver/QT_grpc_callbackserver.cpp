@@ -1,10 +1,14 @@
 #include "QT_grpc_callbackserver.h"
+#include <QTimer>
+#include <QDebug>
+#include <QThread>
 QT_grpc_callbackserver* mainWindowPtr =
     nullptr;  // 全局指针声明，单读单写无需加锁
 
 QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
-    : QMainWindow(parent)
-    , ui(new Ui::QT_grpc_callbackserverClass())
+    : QMainWindow(parent),
+      m_workerThread(new QThread(this)),
+    ui(new Ui::QT_grpc_callbackserverClass())
 {
     ui->setupUi(this);
     connect(ui->spinBox, &QSpinBox::valueChanged, this,
@@ -15,14 +19,62 @@ QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
         ui->textEdit->append("Server shutdown complete.");
         ui->pushButton->setEnabled(true);
     });
+
+    auto spinBoxValueGetter = [this]() -> int64_t {
+      return static_cast<int64_t>(ui->spinBox->value());
+    };
+    m_worker = new MonitorWorker(spinBoxValueGetter, this);
+    // 连接信号槽
+    connect(m_worker, &MonitorWorker::valueChanged, this,
+            &QT_grpc_callbackserver::onValueChanged);
+    connect(m_workerThread, &QThread::finished, m_worker,
+            &QObject::deleteLater);
+    connect(m_worker, &MonitorWorker::finished, m_workerThread, &QThread::quit);
+   
+
     mainWindowPtr = this;  // 初始化全局指针
     runServer();
+    // 将worker移动到线程
+    m_worker->moveToThread(m_workerThread);
+    // 启动线程并开始监视
+    m_workerThread->start();
+    QMetaObject::invokeMethod(m_worker, "startMonitoring",
+                              Q_ARG(int, 50));  // 50ms间隔
+
+    //m_workerThread = QThread::create([this]() 
+    //{
+    //  auto spinBoxValueGetter = [this]() -> int64_t {
+    //    return static_cast<int64_t>(ui->spinBox->value());
+    //  };
+    //  auto monitorWorker = new MonitorWorker(spinBoxValueGetter, this);
+    //  m_worker = new MonitorWorker(spinBoxValueGetter, this);
+    //  QMetaObject::invokeMethod(m_worker, "startMonitoring",
+    //                            Q_ARG(int, 50));  // 50ms间隔
+    //  m_workerThread->start();
+    //});
 }
 
 QT_grpc_callbackserver::~QT_grpc_callbackserver()
 {
     serverThread->quit();
+    stopMonitoring();
     delete ui; 
+}
+
+void QT_grpc_callbackserver::stopMonitoring() {
+  if (m_worker) {
+    m_worker->stopMonitoring();
+  }
+  if (m_workerThread && m_workerThread->isRunning()) {
+    m_workerThread->quit();
+    m_workerThread->wait();  // 等待线程结束
+  }
+}
+
+void QT_grpc_callbackserver::onValueChanged(int64_t oldValue,
+                                            int64_t newValue) {
+  qDebug() << "Value changed from" << oldValue << "to" << newValue;
+  // 更新UI
 }
 
 void QT_grpc_callbackserver::FinishCurrentReactorService(
@@ -70,6 +122,11 @@ void QT_grpc_callbackserver::RemoveReactor(GetSpinBox1Reactor* reactor)
 
 }
 
+void QT_grpc_callbackserver::SetuiTextEditAppend(const QString& text) 
+{
+  ui->textEdit->append(text);
+}
+
 void QT_grpc_callbackserver::on_shutdownButton_clicked() 
 {
     std::unique_lock<std::mutex> lock(reactorMapMutex);
@@ -83,10 +140,12 @@ void QT_grpc_callbackserver::on_shutdownButton_clicked()
     }  
 }
 
-void QT_grpc_callbackserver::runServer() {
+void QT_grpc_callbackserver::runServer() 
+{
     // 切勿阻塞主线程，影响UI响应
     serverThread = QThread::create([this]() {
     std::string server_address("0.0.0.0:50051");
+
     ControllerServiceImpl service;
     grpc::ServerBuilder builder;
     builder.AddListeningPort(server_address, grpc::InsecureServerCredentials());
@@ -113,6 +172,11 @@ void QT_grpc_callbackserver::runServer() {
     });
     serverThread->start();
 
+}
+
+void QT_grpc_callbackserver::runMonitor() 
+{
+  
 }
 
 void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value) 
@@ -205,3 +269,71 @@ grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* ControllerServiceImpl
     mainWindowPtr->AddReactor(reinterpret_cast<quint64>(reactor), reactor);
     return reactor;
 }
+
+MonitorWorker::MonitorWorker(std::function<int64_t()> valueGetter,
+                             QObject* parent)
+    : QObject(parent),
+      m_valueGetter(valueGetter),
+      m_monitoring(false),
+      m_intervalMs(100) {}
+
+MonitorWorker::~MonitorWorker() { stopMonitoring(); }
+
+void MonitorWorker::startMonitoring(int intervalMs) {
+  if (m_monitoring) {
+    return;
+  }
+
+  m_intervalMs = intervalMs;
+  m_monitoring = true;
+
+  try {
+    // 可能抛出异常的初始值获取
+    m_lastValue = m_valueGetter();
+
+    // 使用单次定时器实现循环检查
+    QTimer::singleShot(m_intervalMs, this,
+                       &MonitorWorker::checkValue);  // 启动第一次检查
+  } catch (const std::exception& e) {
+    emit errorOccurred(
+        QString("Failed to get initial value: %1").arg(e.what()));
+  }
+}
+
+void MonitorWorker::stopMonitoring()
+{
+  m_monitoring = false; 
+}
+
+void MonitorWorker::checkValue() {
+  if (!m_monitoring) {
+    emit finished();
+    return;
+  }
+
+  try {
+    int64_t currentValue = m_valueGetter();
+    if (currentValue != m_lastValue) {
+      emit valueChanged(m_lastValue, currentValue);
+      m_lastValue = currentValue;
+    }
+
+    // 安排下一次检查
+    if (m_monitoring) {
+      QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
+    } else {
+      emit finished();
+    }
+  } catch (const std::exception& e) {
+    emit errorOccurred(QString("Error checking value: %1").arg(e.what()));
+    if (m_monitoring) {
+      QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
+    }
+  } catch (...) {
+    emit errorOccurred("Unknown error checking value");
+    if (m_monitoring) {
+      QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
+    }
+  }
+}
+

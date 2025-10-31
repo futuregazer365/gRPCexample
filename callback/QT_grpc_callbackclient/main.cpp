@@ -4,8 +4,10 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
     std::string target_str = "localhost:50051";
-    auto channel =
-        grpc::CreateChannel(target_str, grpc::InsecureChannelCredentials());
+    grpc::ChannelArguments args;
+    args.SetInt(GRPC_ARG_KEEPALIVE_TIME_MS, 60000);  // 每 60 秒发一次 ping
+    auto channel = grpc::CreateCustomChannel(
+        target_str, grpc::InsecureChannelCredentials(), args);
     ControllerClient client(channel);
     {
       auto reader = client.GetSpinBox1Async();
