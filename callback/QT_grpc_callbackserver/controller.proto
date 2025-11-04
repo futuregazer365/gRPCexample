@@ -4,16 +4,17 @@ syntax = "proto3";
 package controller;
 
 message GetSpinBox1Request {
-
 }
 
 message GetSpinBox1Resopnse {
   int32 spinbox_value = 1; 
 }
-
+message GetDoubleSpinBox1Resopnse {
+  double doublespinbox_value = 1; 
+}
 service Controller {
 
   rpc GetSpinBox1(GetSpinBox1Request) returns (stream GetSpinBox1Resopnse);
-
+  rpc GetDoubleSpinBox1(GetSpinBox1Request) returns (stream GetDoubleSpinBox1Resopnse);
 }
 

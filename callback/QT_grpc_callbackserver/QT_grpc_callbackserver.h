@@ -2,7 +2,7 @@
 
 #include <QtWidgets/QMainWindow>
 #include "ui_QT_grpc_callbackserver.h"
-#include <mutex>
+#include <mutex>  
 #include "controller.grpc.pb.h"
 #include <grpcpp/grpcpp.h>
 #include <QThread>
@@ -10,6 +10,8 @@
 #include <QObject>
 #include <QAtomicInteger>
 #include <functional>
+#include <QVariant>
+#include <QMutex>
 QT_BEGIN_NAMESPACE
 namespace Ui { class QT_grpc_callbackserverClass; };
 QT_END_NAMESPACE
@@ -32,6 +34,24 @@ class GetSpinBox1Reactor
 
 };
 
+
+class GetDoubleSpinBox1Reactor
+    : public grpc::ServerWriteReactor<controller::GetDoubleSpinBox1Resopnse> {
+ public:
+  GetDoubleSpinBox1Reactor();
+  void OnDone() override;
+  void OnCancel() override;
+  void OnWriteDone(bool ok) override;
+  void sendSpinBoxValue(int value);
+
+ private:
+  controller::GetDoubleSpinBox1Resopnse response;
+  std::mutex writeMutex;     // 保护写入操作的线程安全
+  bool hasNewValue = false;  // 是否有新值待发送
+  bool isWriting = false;    // 是否正在写入
+  int latestValue = 0;       // 最新的值
+};
+
 class ControllerServiceImpl : public controller::Controller::CallbackService {
  public:
   grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* GetSpinBox1(
@@ -43,16 +63,29 @@ class MonitorWorker : public QObject {
   Q_OBJECT
 
  public:
-  explicit MonitorWorker(std::function<int64_t()> valueGetter,
-                         QObject* parent = nullptr);
+
+  // 单例相关实现
+  static QScopedPointer<MonitorWorker>
+      m_instance;  // 使用QScopedPointer管理单例实例
+  static QMutex m_mutex;  // 保护单例实例的线程安全
+  MonitorWorker();
   ~MonitorWorker();
 
+  // 禁止拷贝和赋值
+  MonitorWorker(const MonitorWorker&) = delete;
+  MonitorWorker& operator=(const MonitorWorker&) = delete;
+  // 获取单例实例
+  static MonitorWorker* getInstance();
+  // 注册值获取函数
+  void registerValueGetter(const QString& key,
+                           std::function<QVariant()> getter);
  public slots:
+  // 开始监视指定键的值变化
   void startMonitoring(int intervalMs = 100);
-  void stopMonitoring();
-
+  void stopMonitoring(const QString& key);
+  void stopAllMonitoring();
  signals:
-  void valueChanged(int64_t oldValue, int64_t newValue);
+  void valueChanged(const QString& key, QVariant oldValue, QVariant newValue);
   void errorOccurred(const QString& error);
   void finished();
 
@@ -62,8 +95,15 @@ class MonitorWorker : public QObject {
  private:
   std::function<int64_t()> m_valueGetter;  // 获取值的函数
   QAtomicInteger<bool> m_monitoring;       // 是否正在监视
+
+
   int m_intervalMs;                        // 监视间隔时间（毫秒）
-  int64_t m_lastValue;                     // 上一次获取的值
+  bool m_checkScheduled = false;           // 标记是否已安排检查任务
+  QMap<QString, std::function<QVariant()>>
+      m_valueGetters;                                     // 多个值获取函数映射
+  QMap<QString, QAtomicInteger<bool>> m_monitoringFlags;  // 多个监视标志映射
+  QMap<QString, QVariant> m_lastValues;                   // 多个上次值映射
+  QMutex m_mapMutex;                                      // 保护映射数据结构的互斥锁
 };
 
 class QT_grpc_callbackserver : public QMainWindow
@@ -80,12 +120,13 @@ public:
     void RemoveReactor(GetSpinBox1Reactor* reactor);
     mutable std::mutex reactorMapMutex;  // 保护reactorMapMutex的线程安全
     void SetuiTextEditAppend(const QString& text);
-    qint64 getSpinBoxValue();
+    Q_INVOKABLE qint64 getSpinBoxValue();
+    Q_INVOKABLE double getDoubleSpinBoxValue();
    public slots:
     void on_receive_qspinbox_valueChanged(int value);
     void on_shutdownButton_clicked();
-
-    void onValueChanged(int64_t oldValue, int64_t newValue);
+    void onValueChanged(const QString& key, QVariant oldValue,
+                        QVariant newValue);
     void stopMonitoring();
    signals:
     void send_value_changed(int value);

@@ -24,6 +24,7 @@ namespace controller {
 
 static const char* Controller_method_names[] = {
   "/controller.Controller/GetSpinBox1",
+  "/controller.Controller/GetDoubleSpinBox1",
 };
 
 std::unique_ptr< Controller::Stub> Controller::NewStub(const std::shared_ptr< ::grpc::ChannelInterface>& channel, const ::grpc::StubOptions& options) {
@@ -34,6 +35,7 @@ std::unique_ptr< Controller::Stub> Controller::NewStub(const std::shared_ptr< ::
 
 Controller::Stub::Stub(const std::shared_ptr< ::grpc::ChannelInterface>& channel, const ::grpc::StubOptions& options)
   : channel_(channel), rpcmethod_GetSpinBox1_(Controller_method_names[0], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
+  , rpcmethod_GetDoubleSpinBox1_(Controller_method_names[1], options.suffix_for_stats(),::grpc::internal::RpcMethod::SERVER_STREAMING, channel)
   {}
 
 ::grpc::ClientReader< ::controller::GetSpinBox1Resopnse>* Controller::Stub::GetSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) {
@@ -52,6 +54,22 @@ void Controller::Stub::async::GetSpinBox1(::grpc::ClientContext* context, const 
   return ::grpc::internal::ClientAsyncReaderFactory< ::controller::GetSpinBox1Resopnse>::Create(channel_.get(), cq, rpcmethod_GetSpinBox1_, context, request, false, nullptr);
 }
 
+::grpc::ClientReader< ::controller::GetDoubleSpinBox1Resopnse>* Controller::Stub::GetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) {
+  return ::grpc::internal::ClientReaderFactory< ::controller::GetDoubleSpinBox1Resopnse>::Create(channel_.get(), rpcmethod_GetDoubleSpinBox1_, context, request);
+}
+
+void Controller::Stub::async::GetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ClientReadReactor< ::controller::GetDoubleSpinBox1Resopnse>* reactor) {
+  ::grpc::internal::ClientCallbackReaderFactory< ::controller::GetDoubleSpinBox1Resopnse>::Create(stub_->channel_.get(), stub_->rpcmethod_GetDoubleSpinBox1_, context, request, reactor);
+}
+
+::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>* Controller::Stub::AsyncGetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq, void* tag) {
+  return ::grpc::internal::ClientAsyncReaderFactory< ::controller::GetDoubleSpinBox1Resopnse>::Create(channel_.get(), cq, rpcmethod_GetDoubleSpinBox1_, context, request, true, tag);
+}
+
+::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>* Controller::Stub::PrepareAsyncGetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) {
+  return ::grpc::internal::ClientAsyncReaderFactory< ::controller::GetDoubleSpinBox1Resopnse>::Create(channel_.get(), cq, rpcmethod_GetDoubleSpinBox1_, context, request, false, nullptr);
+}
+
 Controller::Service::Service() {
   AddMethod(new ::grpc::internal::RpcServiceMethod(
       Controller_method_names[0],
@@ -63,12 +81,29 @@ Controller::Service::Service() {
              ::grpc::ServerWriter<::controller::GetSpinBox1Resopnse>* writer) {
                return service->GetSpinBox1(ctx, req, writer);
              }, this)));
+  AddMethod(new ::grpc::internal::RpcServiceMethod(
+      Controller_method_names[1],
+      ::grpc::internal::RpcMethod::SERVER_STREAMING,
+      new ::grpc::internal::ServerStreamingHandler< Controller::Service, ::controller::GetSpinBox1Request, ::controller::GetDoubleSpinBox1Resopnse>(
+          [](Controller::Service* service,
+             ::grpc::ServerContext* ctx,
+             const ::controller::GetSpinBox1Request* req,
+             ::grpc::ServerWriter<::controller::GetDoubleSpinBox1Resopnse>* writer) {
+               return service->GetDoubleSpinBox1(ctx, req, writer);
+             }, this)));
 }
 
 Controller::Service::~Service() {
 }
 
 ::grpc::Status Controller::Service::GetSpinBox1(::grpc::ServerContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ServerWriter< ::controller::GetSpinBox1Resopnse>* writer) {
+  (void) context;
+  (void) request;
+  (void) writer;
+  return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+}
+
+::grpc::Status Controller::Service::GetDoubleSpinBox1(::grpc::ServerContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* writer) {
   (void) context;
   (void) request;
   (void) writer;

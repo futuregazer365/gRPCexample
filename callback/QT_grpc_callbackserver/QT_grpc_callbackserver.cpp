@@ -2,6 +2,10 @@
 #include <QTimer>
 #include <QDebug>
 #include <QThread>
+// 定义 MonitorWorker 的静态成员
+QScopedPointer<MonitorWorker, QScopedPointerDeleter<MonitorWorker>>
+    MonitorWorker::m_instance;
+QMutex MonitorWorker::m_mutex;
 QT_grpc_callbackserver* mainWindowPtr =
     nullptr;  // 全局指针声明，单读单写无需加锁
 
@@ -20,8 +24,8 @@ QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
     });
 
     mainWindowPtr = this;  // 初始化全局指针
-    runServer();
-    runMonitor(); 
+    runServer();// 启动gRPC服务器,基于QT界面事件触发的
+    runMonitor();          // 启动监视器
     // 将worker移动到线程
     //m_worker->moveToThread(m_workerThread);
     // 启动线程并开始监视
@@ -51,7 +55,7 @@ QT_grpc_callbackserver::~QT_grpc_callbackserver()
 
 void QT_grpc_callbackserver::stopMonitoring() {
   if (m_worker) {
-    m_worker->stopMonitoring();
+    m_worker->stopAllMonitoring();
   }
   if (m_workerThread && m_workerThread->isRunning()) {
     m_workerThread->quit();
@@ -59,9 +63,10 @@ void QT_grpc_callbackserver::stopMonitoring() {
   }
 }
 
-void QT_grpc_callbackserver::onValueChanged(int64_t oldValue,
-                                            int64_t newValue) {
-  qDebug() << "Value changed from" << oldValue << "to" << newValue;
+void QT_grpc_callbackserver::onValueChanged(const QString& key,
+                                            QVariant oldValue,
+                                            QVariant newValue) {
+    qDebug() << key << ": changed from " << oldValue << " to " << newValue;
   // 更新UI
 }
 
@@ -120,6 +125,11 @@ qint64 QT_grpc_callbackserver::getSpinBoxValue()
   return static_cast<qint64>(ui->spinBox->value());
 }
 
+double QT_grpc_callbackserver::getDoubleSpinBoxValue() 
+{
+  return ui->doubleSpinBox->value(); 
+}
+
 void QT_grpc_callbackserver::on_shutdownButton_clicked() 
 {
     std::unique_lock<std::mutex> lock(reactorMapMutex);
@@ -173,57 +183,54 @@ void QT_grpc_callbackserver::runMonitor()
   //1、父对象在另一个线程，不能作为子对象的 parent
   //2、跨线程访问 UI 元素是不安全的，需要通过信号槽机制进行通信，或invokeMethod
   m_workerThread = new QThread(this);
-  auto spinBoxValueGetter = [this]() -> int64_t {
-    // 在 worker 线程中，使用 BlockingQueuedConnection 从主线程安全获得值
+
+  auto spinBoxValueGetter = [this]() -> QVariant {
     qint64 value = 0;
-    //直接的同步跨线程调用方式。它会把调用转发到主线程并阻塞调用线程直到返回
     QMetaObject::invokeMethod(this, "getSpinBoxValue",
                               Qt::BlockingQueuedConnection,
                               Q_RETURN_ARG(qint64, value));
-    return static_cast<int64_t>(value);
+    return QVariant::fromValue(value);
   };
-  // 不为 worker 指定 parent，避免跨线程父子关系
-  m_worker = new MonitorWorker(spinBoxValueGetter);
+  auto doubleSpinBoxValueGetter = [this]() -> QVariant {
+    double value = 0.0;
+    QMetaObject::invokeMethod(this, "getDoubleSpinBoxValue",
+                              Qt::BlockingQueuedConnection,
+                              Q_RETURN_ARG(double, value));
+    return QVariant::fromValue(value);
+  };
+
+   // 注册监控项（使用单例）
+  MonitorWorker::getInstance()->registerValueGetter("spinbox1",
+                                                 spinBoxValueGetter);
+  MonitorWorker::getInstance()->registerValueGetter("doublespinbox1",
+                                                 doubleSpinBoxValueGetter);
+
   // 把 worker 移动到线程（必须在 start 之前）
-  m_worker->moveToThread(m_workerThread);
+  MonitorWorker::getInstance()->moveToThread(m_workerThread);
+
   // 信号槽使用队列连接，保证跨线程安全
-  connect(m_worker, &MonitorWorker::valueChanged, this,
+  connect(MonitorWorker::getInstance(), &MonitorWorker::valueChanged, this,
           &QT_grpc_callbackserver::onValueChanged, Qt::QueuedConnection);
   connect(
-      m_worker, &MonitorWorker::errorOccurred, this,
+      MonitorWorker::getInstance(), &MonitorWorker::errorOccurred, this,
       [this](const QString& msg) { ui->textEdit->append(msg); },
       Qt::QueuedConnection);
 
   // 线程结束时 delete worker（在 worker 所在线程安全触发 deleteLater）
-  connect(m_workerThread, &QThread::finished, m_worker, &QObject::deleteLater,
+  connect(m_workerThread, &QThread::finished, MonitorWorker::getInstance(),
+          &QObject::deleteLater,
           Qt::QueuedConnection);
-  connect(m_worker, &MonitorWorker::finished, m_workerThread, &QThread::quit,
+  connect(MonitorWorker::getInstance(), &MonitorWorker::finished,
+          m_workerThread, &QThread::quit,
           Qt::QueuedConnection);
 
-  m_workerThread->start();
+  m_workerThread->start();  // 启动线程
 
-  // 在 worker 所在线程调用 startMonitoring（使用队列方式调用）
-  QMetaObject::invokeMethod(m_worker, "startMonitoring", Qt::QueuedConnection, 
+  // worker 开始监视（异步队列）
+  QMetaObject::invokeMethod(MonitorWorker::getInstance(), "startMonitoring",
+                            Qt::QueuedConnection, 
                             Q_ARG(int, 50));
 
-
-
-  // m_workerThread = QThread::create([this]()
-  //{
-  //  auto spinBoxValueGetter = [this]() -> int64_t {
-  //    return static_cast<int64_t>(ui->spinBox->value());
-  //  };
-  //  m_worker = new MonitorWorker(spinBoxValueGetter, this);
-  //  // 连接信号槽
-  //  connect(m_worker, &MonitorWorker::valueChanged, this,
-  //          &QT_grpc_callbackserver::onValueChanged);
-  //  connect(m_workerThread, &QThread::finished, m_worker,
-  //          &QObject::deleteLater);
-  //  connect(m_worker, &MonitorWorker::finished, m_workerThread, &QThread::quit);
-  //  QMetaObject::invokeMethod(m_worker, "startMonitoring",
-  //                            Q_ARG(int, 50));  // 50ms间隔
-  //  });
-  //m_workerThread->start();
 }
 
 void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value) 
@@ -242,7 +249,7 @@ void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value)
 
 GetSpinBox1Reactor::GetSpinBox1Reactor()
 {
-    std::cout << "Client subscribed for logs (Async Reactor)." << std::endl;
+    std::cout << "Client subscribed for GetSpinBox1Reactor (Async Reactor)." << std::endl;
 }
 
 void GetSpinBox1Reactor::OnDone() 
@@ -287,8 +294,26 @@ void GetSpinBox1Reactor::OnWriteDone(bool ok)
   }
 }
 
-void GetSpinBox1Reactor::sendSpinBoxValue(int value) 
+GetDoubleSpinBox1Reactor::GetDoubleSpinBox1Reactor() 
 {
+  std::cout << "Client subscribed for GetDoubleSpinBox1Reactor (Async Reactor)."
+            << std::endl;
+}
+
+void GetDoubleSpinBox1Reactor::OnDone() 
+{
+  if (mainWindowPtr) {
+    // mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
+    mainWindowPtr->RemoveReactor(this);  // 从map中移除
+  }
+  delete this;
+}
+
+void GetDoubleSpinBox1Reactor::OnCancel() {}
+
+void GetDoubleSpinBox1Reactor::OnWriteDone(bool ok) {}
+
+void GetSpinBox1Reactor::sendSpinBoxValue(int value) {
   bool shouldStartWrite = false;
   {
     std::lock_guard<std::mutex> lock(writeMutex);
@@ -317,70 +342,128 @@ grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* ControllerServiceImpl
     return reactor;
 }
 
-MonitorWorker::MonitorWorker(std::function<int64_t()> valueGetter,
-                             QObject* parent)
-    : QObject(parent),
-      m_valueGetter(valueGetter),
-      m_monitoring(false),
-      m_intervalMs(100) {}
+MonitorWorker::MonitorWorker() {}
 
-MonitorWorker::~MonitorWorker() { stopMonitoring(); }
+MonitorWorker::~MonitorWorker() { stopAllMonitoring(); }
 
 void MonitorWorker::startMonitoring(int intervalMs) {
-  if (m_monitoring) {
+
+  if (m_valueGetters.isEmpty()) {
+    emit errorOccurred("Monitor key not registered.");
     return;
   }
+  QMutexLocker locker(&m_mapMutex);
 
-  m_intervalMs = intervalMs;
-  m_monitoring = true;
-
-  try {
-    // 可能抛出异常的初始值获取
-    m_lastValue = m_valueGetter();
-
-    // 使用单次定时器实现循环检查
-    QTimer::singleShot(m_intervalMs, this,
-                       &MonitorWorker::checkValue);  // 启动第一次检查
-  } catch (const std::exception& e) {
-    emit errorOccurred(
-        QString("Failed to get initial value: %1").arg(e.what()));
+  // 如果提供了间隔时间，更新统一的间隔时间
+  if (intervalMs > 0) {
+    m_intervalMs = intervalMs;
+  }
+  // 如果是第一个启动的监控项，安排初始检查
+  if (!m_checkScheduled) {
+    // 将所有已注册 key 的监控标志置为 true
+    for (auto it = m_monitoringFlags.begin(); it != m_monitoringFlags.end();
+         ++it) {
+      it.value() = true;
+    }
+    m_checkScheduled = true;
+    QTimer::singleShot(m_intervalMs, this, [this]() {
+      QMutexLocker locker(&m_mapMutex);
+      m_checkScheduled = false;
+      locker.unlock();
+      checkValue();
+    });
   }
 }
 
-void MonitorWorker::stopMonitoring()
+MonitorWorker* MonitorWorker::getInstance() 
 {
-  m_monitoring = false; 
+  QMutexLocker locker(&m_mutex);
+  if (m_instance.isNull()) {
+    m_instance.reset(new MonitorWorker());
+    // 将单例对象移动到专用监控线程
+    //static QThread* monitorThread = new QThread();
+    //m_instance->moveToThread(monitorThread);
+    //monitorThread->start();
+  }
+  return m_instance.data();
+}
+
+void MonitorWorker::registerValueGetter(const QString& key,
+                                        std::function<QVariant()> getter) 
+{
+  QMutexLocker locker(&m_mutex);
+  if (!m_valueGetters.contains(key)) {
+    m_valueGetters[key] = getter;
+    m_monitoringFlags[key] = false;
+    m_lastValues[key] = QVariant();
+  }
+}
+
+void MonitorWorker::stopMonitoring(const QString& key) 
+{
+  QMutexLocker locker(&m_mapMutex);
+  for (auto it = m_monitoringFlags.begin(); it != m_monitoringFlags.end();
+       it++) {
+    it.value() = false;
+  }
+}
+
+  // 停止所有监控
+void MonitorWorker::stopAllMonitoring() 
+{
+  QMutexLocker locker(&m_mapMutex);
+  for (auto& flag : m_monitoringFlags) {
+    flag = false;
+  }
 }
 
 void MonitorWorker::checkValue() {
-  if (!m_monitoring) {
-    emit finished();
-    return;
+  QMutexLocker locker(&m_mapMutex);
+  for (auto it = m_monitoringFlags.begin(); it != m_monitoringFlags.end();
+       ++it) {
+    const QString& key = it.key();
+    if (!it.value() || !m_valueGetters.contains(key)) {
+      continue;
+    }
+    // 释放锁以便获取值（避免在持有锁时执行可能耗时的操作）
+    locker.unlock();
+
+    try 
+    {
+      QVariant currentValue = m_valueGetters[key]();
+      QMutexLocker relocker(&m_mapMutex);
+      QVariant last = m_lastValues.value(key);
+      if (!last.isValid() || currentValue != last) {
+        QVariant oldValue = last;
+        m_lastValues[key] = currentValue;
+
+        // 释放锁以便发出信号
+        relocker.unlock();
+        emit valueChanged(key, oldValue, currentValue);
+      }
+    } catch (const std::exception& e)
+    {
+      emit errorOccurred("Error checking value for " + key + ": " +
+                         QString::fromStdString(e.what()));
+    } catch (...) {
+      emit errorOccurred("Unknown error checking value for " + key);
+    }
+    locker.relock();
+  }
+  // 重新检查是否有活动的监控（可能在检查过程中状态已改变）
+  bool hasActive = false;
+  for (const auto& flag : m_monitoringFlags) {
+    if (flag) {
+      hasActive = true;
+      break;
+    }
   }
 
-  try {
-    int64_t currentValue = m_valueGetter();
-    if (currentValue != m_lastValue) {
-      emit valueChanged(m_lastValue, currentValue);
-      m_lastValue = currentValue;
-    }
-
-    // 安排下一次检查
-    if (m_monitoring) {
-      QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
-    } else {
-      emit finished();
-    }
-  } catch (const std::exception& e) {
-    emit errorOccurred(QString("Error checking value: %1").arg(e.what()));
-    if (m_monitoring) {
-      QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
-    }
-  } catch (...) {
-    emit errorOccurred("Unknown error checking value");
-    if (m_monitoring) {
-      QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
-    }
+  if (hasActive) {
+    // 使用统一的 m_intervalMs 安排下一次检查
+    QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
+  } else {
+    emit finished();
   }
 }
 

@@ -68,6 +68,31 @@ struct GetSpinBox1RequestDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 GetSpinBox1RequestDefaultTypeInternal _GetSpinBox1Request_default_instance_;
+
+inline constexpr GetDoubleSpinBox1Resopnse::Impl_::Impl_(
+    ::_pbi::ConstantInitialized) noexcept
+      : _cached_size_{0},
+        doublespinbox_value_{0} {}
+
+template <typename>
+PROTOBUF_CONSTEXPR GetDoubleSpinBox1Resopnse::GetDoubleSpinBox1Resopnse(::_pbi::ConstantInitialized)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(GetDoubleSpinBox1Resopnse_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(::_pbi::ConstantInitialized()) {
+}
+struct GetDoubleSpinBox1ResopnseDefaultTypeInternal {
+  PROTOBUF_CONSTEXPR GetDoubleSpinBox1ResopnseDefaultTypeInternal() : _instance(::_pbi::ConstantInitialized{}) {}
+  ~GetDoubleSpinBox1ResopnseDefaultTypeInternal() {}
+  union {
+    GetDoubleSpinBox1Resopnse _instance;
+  };
+};
+
+PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
+    PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 GetDoubleSpinBox1ResopnseDefaultTypeInternal _GetDoubleSpinBox1Resopnse_default_instance_;
 }  // namespace controller
 static constexpr const ::_pb::EnumDescriptor *PROTOBUF_NONNULL *PROTOBUF_NULLABLE
     file_level_enum_descriptors_controller_2eproto = nullptr;
@@ -82,37 +107,47 @@ const ::uint32_t
         4, // hasbit index offset
         PROTOBUF_FIELD_OFFSET(::controller::GetSpinBox1Resopnse, _impl_.spinbox_value_),
         0,
+        0x081, // bitmap
+        PROTOBUF_FIELD_OFFSET(::controller::GetDoubleSpinBox1Resopnse, _impl_._has_bits_),
+        4, // hasbit index offset
+        PROTOBUF_FIELD_OFFSET(::controller::GetDoubleSpinBox1Resopnse, _impl_.doublespinbox_value_),
+        0,
 };
 
 static const ::_pbi::MigrationSchema
     schemas[] ABSL_ATTRIBUTE_SECTION_VARIABLE(protodesc_cold) = {
         {0, sizeof(::controller::GetSpinBox1Request)},
         {1, sizeof(::controller::GetSpinBox1Resopnse)},
+        {6, sizeof(::controller::GetDoubleSpinBox1Resopnse)},
 };
 static const ::_pb::Message* PROTOBUF_NONNULL const file_default_instances[] = {
     &::controller::_GetSpinBox1Request_default_instance_._instance,
     &::controller::_GetSpinBox1Resopnse_default_instance_._instance,
+    &::controller::_GetDoubleSpinBox1Resopnse_default_instance_._instance,
 };
 const char descriptor_table_protodef_controller_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
     protodesc_cold) = {
     "\n\020controller.proto\022\ncontroller\"\024\n\022GetSpi"
     "nBox1Request\",\n\023GetSpinBox1Resopnse\022\025\n\rs"
-    "pinbox_value\030\001 \001(\0052^\n\nController\022P\n\013GetS"
-    "pinBox1\022\036.controller.GetSpinBox1Request\032"
-    "\037.controller.GetSpinBox1Resopnse0\001b\006prot"
-    "o3"
+    "pinbox_value\030\001 \001(\005\"8\n\031GetDoubleSpinBox1R"
+    "esopnse\022\033\n\023doublespinbox_value\030\001 \001(\0012\274\001\n"
+    "\nController\022P\n\013GetSpinBox1\022\036.controller."
+    "GetSpinBox1Request\032\037.controller.GetSpinB"
+    "ox1Resopnse0\001\022\\\n\021GetDoubleSpinBox1\022\036.con"
+    "troller.GetSpinBox1Request\032%.controller."
+    "GetDoubleSpinBox1Resopnse0\001b\006proto3"
 };
 static ::absl::once_flag descriptor_table_controller_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_controller_2eproto = {
     false,
     false,
-    202,
+    355,
     descriptor_table_protodef_controller_2eproto,
     "controller.proto",
     &descriptor_table_controller_2eproto_once,
     nullptr,
     0,
-    2,
+    3,
     schemas,
     file_default_instances,
     TableStruct_controller_2eproto::offsets,
@@ -462,6 +497,240 @@ void GetSpinBox1Resopnse::InternalSwap(GetSpinBox1Resopnse* PROTOBUF_RESTRICT PR
 }
 
 ::google::protobuf::Metadata GetSpinBox1Resopnse::GetMetadata() const {
+  return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
+}
+// ===================================================================
+
+class GetDoubleSpinBox1Resopnse::_Internal {
+ public:
+  using HasBits =
+      decltype(::std::declval<GetDoubleSpinBox1Resopnse>()._impl_._has_bits_);
+  static constexpr ::int32_t kHasBitsOffset =
+      8 * PROTOBUF_FIELD_OFFSET(GetDoubleSpinBox1Resopnse, _impl_._has_bits_);
+};
+
+GetDoubleSpinBox1Resopnse::GetDoubleSpinBox1Resopnse(::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GetDoubleSpinBox1Resopnse_class_data_.base()) {
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena) {
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  SharedCtor(arena);
+  // @@protoc_insertion_point(arena_constructor:controller.GetDoubleSpinBox1Resopnse)
+}
+GetDoubleSpinBox1Resopnse::GetDoubleSpinBox1Resopnse(
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const GetDoubleSpinBox1Resopnse& from)
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+    : ::google::protobuf::Message(arena, GetDoubleSpinBox1Resopnse_class_data_.base()),
+#else   // PROTOBUF_CUSTOM_VTABLE
+    : ::google::protobuf::Message(arena),
+#endif  // PROTOBUF_CUSTOM_VTABLE
+      _impl_(from._impl_) {
+  _internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(
+      from._internal_metadata_);
+}
+PROTOBUF_NDEBUG_INLINE GetDoubleSpinBox1Resopnse::Impl_::Impl_(
+    ::google::protobuf::internal::InternalVisibility visibility,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena)
+      : _cached_size_{0} {}
+
+inline void GetDoubleSpinBox1Resopnse::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
+  new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.doublespinbox_value_ = {};
+}
+GetDoubleSpinBox1Resopnse::~GetDoubleSpinBox1Resopnse() {
+  // @@protoc_insertion_point(destructor:controller.GetDoubleSpinBox1Resopnse)
+  SharedDtor(*this);
+}
+inline void GetDoubleSpinBox1Resopnse::SharedDtor(MessageLite& self) {
+  GetDoubleSpinBox1Resopnse& this_ = static_cast<GetDoubleSpinBox1Resopnse&>(self);
+  this_._internal_metadata_.Delete<::google::protobuf::UnknownFieldSet>();
+  ABSL_DCHECK(this_.GetArena() == nullptr);
+  this_._impl_.~Impl_();
+}
+
+inline void* PROTOBUF_NONNULL GetDoubleSpinBox1Resopnse::PlacementNew_(
+    const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+    ::google::protobuf::Arena* PROTOBUF_NULLABLE arena) {
+  return ::new (mem) GetDoubleSpinBox1Resopnse(arena);
+}
+constexpr auto GetDoubleSpinBox1Resopnse::InternalNewImpl_() {
+  return ::google::protobuf::internal::MessageCreator::ZeroInit(sizeof(GetDoubleSpinBox1Resopnse),
+                                            alignof(GetDoubleSpinBox1Resopnse));
+}
+constexpr auto GetDoubleSpinBox1Resopnse::InternalGenerateClassData_() {
+  return ::google::protobuf::internal::ClassDataFull{
+      ::google::protobuf::internal::ClassData{
+          &_GetDoubleSpinBox1Resopnse_default_instance_._instance,
+          &_table_.header,
+          nullptr,  // OnDemandRegisterArenaDtor
+          nullptr,  // IsInitialized
+          &GetDoubleSpinBox1Resopnse::MergeImpl,
+          ::google::protobuf::Message::GetNewImpl<GetDoubleSpinBox1Resopnse>(),
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+          &GetDoubleSpinBox1Resopnse::SharedDtor,
+          ::google::protobuf::Message::GetClearImpl<GetDoubleSpinBox1Resopnse>(), &GetDoubleSpinBox1Resopnse::ByteSizeLong,
+              &GetDoubleSpinBox1Resopnse::_InternalSerialize,
+#endif  // PROTOBUF_CUSTOM_VTABLE
+          PROTOBUF_FIELD_OFFSET(GetDoubleSpinBox1Resopnse, _impl_._cached_size_),
+          false,
+      },
+      &GetDoubleSpinBox1Resopnse::kDescriptorMethods,
+      &descriptor_table_controller_2eproto,
+      nullptr,  // tracker
+  };
+}
+
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 const
+    ::google::protobuf::internal::ClassDataFull GetDoubleSpinBox1Resopnse_class_data_ =
+        GetDoubleSpinBox1Resopnse::InternalGenerateClassData_();
+
+PROTOBUF_ATTRIBUTE_WEAK const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL
+GetDoubleSpinBox1Resopnse::GetClassData() const {
+  ::google::protobuf::internal::PrefetchToLocalCache(&GetDoubleSpinBox1Resopnse_class_data_);
+  ::google::protobuf::internal::PrefetchToLocalCache(GetDoubleSpinBox1Resopnse_class_data_.tc_table);
+  return GetDoubleSpinBox1Resopnse_class_data_.base();
+}
+PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
+const ::_pbi::TcParseTable<0, 1, 0, 0, 2>
+GetDoubleSpinBox1Resopnse::_table_ = {
+  {
+    PROTOBUF_FIELD_OFFSET(GetDoubleSpinBox1Resopnse, _impl_._has_bits_),
+    0, // no _extensions_
+    1, 0,  // max_field_number, fast_idx_mask
+    offsetof(decltype(_table_), field_lookup_table),
+    4294967294,  // skipmap
+    offsetof(decltype(_table_), field_entries),
+    1,  // num_field_entries
+    0,  // num_aux_entries
+    offsetof(decltype(_table_), field_names),  // no aux_entries
+    GetDoubleSpinBox1Resopnse_class_data_.base(),
+    nullptr,  // post_loop_handler
+    ::_pbi::TcParser::GenericFallback,  // fallback
+    #ifdef PROTOBUF_PREFETCH_PARSE_TABLE
+    ::_pbi::TcParser::GetTable<::controller::GetDoubleSpinBox1Resopnse>(),  // to_prefetch
+    #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
+  }, {{
+    // double doublespinbox_value = 1;
+    {::_pbi::TcParser::FastF64S1,
+     {9, 0, 0, PROTOBUF_FIELD_OFFSET(GetDoubleSpinBox1Resopnse, _impl_.doublespinbox_value_)}},
+  }}, {{
+    65535, 65535
+  }}, {{
+    // double doublespinbox_value = 1;
+    {PROTOBUF_FIELD_OFFSET(GetDoubleSpinBox1Resopnse, _impl_.doublespinbox_value_), _Internal::kHasBitsOffset + 0, 0,
+    (0 | ::_fl::kFcOptional | ::_fl::kDouble)},
+  }},
+  // no aux_entries
+  {{
+  }},
+};
+PROTOBUF_NOINLINE void GetDoubleSpinBox1Resopnse::Clear() {
+// @@protoc_insertion_point(message_clear_start:controller.GetDoubleSpinBox1Resopnse)
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void) cached_has_bits;
+
+  _impl_.doublespinbox_value_ = 0;
+  _impl_._has_bits_.Clear();
+  _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::uint8_t* PROTOBUF_NONNULL GetDoubleSpinBox1Resopnse::_InternalSerialize(
+    const ::google::protobuf::MessageLite& base, ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) {
+  const GetDoubleSpinBox1Resopnse& this_ = static_cast<const GetDoubleSpinBox1Resopnse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::uint8_t* PROTOBUF_NONNULL GetDoubleSpinBox1Resopnse::_InternalSerialize(
+    ::uint8_t* PROTOBUF_NONNULL target,
+    ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+  const GetDoubleSpinBox1Resopnse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(serialize_to_array_start:controller.GetDoubleSpinBox1Resopnse)
+  ::uint32_t cached_has_bits = 0;
+  (void)cached_has_bits;
+
+  // double doublespinbox_value = 1;
+  if ((this_._impl_._has_bits_[0] & 0x00000001u) != 0) {
+    if (::absl::bit_cast<::uint64_t>(this_._internal_doublespinbox_value()) != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteDoubleToArray(
+          1, this_._internal_doublespinbox_value(), target);
+    }
+  }
+
+  if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
+    target =
+        ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
+            this_._internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance), target, stream);
+  }
+  // @@protoc_insertion_point(serialize_to_array_end:controller.GetDoubleSpinBox1Resopnse)
+  return target;
+}
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+::size_t GetDoubleSpinBox1Resopnse::ByteSizeLong(const MessageLite& base) {
+  const GetDoubleSpinBox1Resopnse& this_ = static_cast<const GetDoubleSpinBox1Resopnse&>(base);
+#else   // PROTOBUF_CUSTOM_VTABLE
+::size_t GetDoubleSpinBox1Resopnse::ByteSizeLong() const {
+  const GetDoubleSpinBox1Resopnse& this_ = *this;
+#endif  // PROTOBUF_CUSTOM_VTABLE
+  // @@protoc_insertion_point(message_byte_size_start:controller.GetDoubleSpinBox1Resopnse)
+  ::size_t total_size = 0;
+
+  ::uint32_t cached_has_bits = 0;
+  // Prevent compiler warnings about cached_has_bits being unused
+  (void)cached_has_bits;
+
+   {
+    // double doublespinbox_value = 1;
+    cached_has_bits = this_._impl_._has_bits_[0];
+    if ((cached_has_bits & 0x00000001u) != 0) {
+      if (::absl::bit_cast<::uint64_t>(this_._internal_doublespinbox_value()) != 0) {
+        total_size += 9;
+      }
+    }
+  }
+  return this_.MaybeComputeUnknownFieldsSize(total_size,
+                                             &this_._impl_._cached_size_);
+}
+
+void GetDoubleSpinBox1Resopnse::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::google::protobuf::MessageLite& from_msg) {
+  auto* const _this = static_cast<GetDoubleSpinBox1Resopnse*>(&to_msg);
+  auto& from = static_cast<const GetDoubleSpinBox1Resopnse&>(from_msg);
+  // @@protoc_insertion_point(class_specific_merge_from_start:controller.GetDoubleSpinBox1Resopnse)
+  ABSL_DCHECK_NE(&from, _this);
+  ::uint32_t cached_has_bits = 0;
+  (void) cached_has_bits;
+
+  cached_has_bits = from._impl_._has_bits_[0];
+  if ((cached_has_bits & 0x00000001u) != 0) {
+    if (::absl::bit_cast<::uint64_t>(from._internal_doublespinbox_value()) != 0) {
+      _this->_impl_.doublespinbox_value_ = from._impl_.doublespinbox_value_;
+    }
+  }
+  _this->_impl_._has_bits_[0] |= cached_has_bits;
+  _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
+}
+
+void GetDoubleSpinBox1Resopnse::CopyFrom(const GetDoubleSpinBox1Resopnse& from) {
+// @@protoc_insertion_point(class_specific_copy_from_start:controller.GetDoubleSpinBox1Resopnse)
+  if (&from == this) return;
+  Clear();
+  MergeFrom(from);
+}
+
+
+void GetDoubleSpinBox1Resopnse::InternalSwap(GetDoubleSpinBox1Resopnse* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) {
+  using ::std::swap;
+  _internal_metadata_.InternalSwap(&other->_internal_metadata_);
+  swap(_impl_._has_bits_[0], other->_impl_._has_bits_[0]);
+  swap(_impl_.doublespinbox_value_, other->_impl_.doublespinbox_value_);
+}
+
+::google::protobuf::Metadata GetDoubleSpinBox1Resopnse::GetMetadata() const {
   return ::google::protobuf::Message::GetMetadataImpl(GetClassData()->full());
 }
 // @@protoc_insertion_point(namespace_scope)

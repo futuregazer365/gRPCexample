@@ -47,10 +47,20 @@ class Controller final {
     std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::controller::GetSpinBox1Resopnse>> PrepareAsyncGetSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::controller::GetSpinBox1Resopnse>>(PrepareAsyncGetSpinBox1Raw(context, request, cq));
     }
+    std::unique_ptr< ::grpc::ClientReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>> GetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) {
+      return std::unique_ptr< ::grpc::ClientReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>>(GetDoubleSpinBox1Raw(context, request));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>> AsyncGetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq, void* tag) {
+      return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>>(AsyncGetDoubleSpinBox1Raw(context, request, cq, tag));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>> PrepareAsyncGetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>>(PrepareAsyncGetDoubleSpinBox1Raw(context, request, cq));
+    }
     class async_interface {
      public:
       virtual ~async_interface() {}
       virtual void GetSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ClientReadReactor< ::controller::GetSpinBox1Resopnse>* reactor) = 0;
+      virtual void GetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ClientReadReactor< ::controller::GetDoubleSpinBox1Resopnse>* reactor) = 0;
     };
     typedef class async_interface experimental_async_interface;
     virtual class async_interface* async() { return nullptr; }
@@ -59,6 +69,9 @@ class Controller final {
     virtual ::grpc::ClientReaderInterface< ::controller::GetSpinBox1Resopnse>* GetSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::controller::GetSpinBox1Resopnse>* AsyncGetSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq, void* tag) = 0;
     virtual ::grpc::ClientAsyncReaderInterface< ::controller::GetSpinBox1Resopnse>* PrepareAsyncGetSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) = 0;
+    virtual ::grpc::ClientReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>* GetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) = 0;
+    virtual ::grpc::ClientAsyncReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>* AsyncGetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq, void* tag) = 0;
+    virtual ::grpc::ClientAsyncReaderInterface< ::controller::GetDoubleSpinBox1Resopnse>* PrepareAsyncGetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) = 0;
   };
   class Stub final : public StubInterface {
    public:
@@ -72,10 +85,20 @@ class Controller final {
     std::unique_ptr< ::grpc::ClientAsyncReader< ::controller::GetSpinBox1Resopnse>> PrepareAsyncGetSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) {
       return std::unique_ptr< ::grpc::ClientAsyncReader< ::controller::GetSpinBox1Resopnse>>(PrepareAsyncGetSpinBox1Raw(context, request, cq));
     }
+    std::unique_ptr< ::grpc::ClientReader< ::controller::GetDoubleSpinBox1Resopnse>> GetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) {
+      return std::unique_ptr< ::grpc::ClientReader< ::controller::GetDoubleSpinBox1Resopnse>>(GetDoubleSpinBox1Raw(context, request));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>> AsyncGetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq, void* tag) {
+      return std::unique_ptr< ::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>>(AsyncGetDoubleSpinBox1Raw(context, request, cq, tag));
+    }
+    std::unique_ptr< ::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>> PrepareAsyncGetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) {
+      return std::unique_ptr< ::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>>(PrepareAsyncGetDoubleSpinBox1Raw(context, request, cq));
+    }
     class async final :
       public StubInterface::async_interface {
      public:
       void GetSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ClientReadReactor< ::controller::GetSpinBox1Resopnse>* reactor) override;
+      void GetDoubleSpinBox1(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ClientReadReactor< ::controller::GetDoubleSpinBox1Resopnse>* reactor) override;
      private:
       friend class Stub;
       explicit async(Stub* stub): stub_(stub) { }
@@ -90,7 +113,11 @@ class Controller final {
     ::grpc::ClientReader< ::controller::GetSpinBox1Resopnse>* GetSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) override;
     ::grpc::ClientAsyncReader< ::controller::GetSpinBox1Resopnse>* AsyncGetSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq, void* tag) override;
     ::grpc::ClientAsyncReader< ::controller::GetSpinBox1Resopnse>* PrepareAsyncGetSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) override;
+    ::grpc::ClientReader< ::controller::GetDoubleSpinBox1Resopnse>* GetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request) override;
+    ::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>* AsyncGetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq, void* tag) override;
+    ::grpc::ClientAsyncReader< ::controller::GetDoubleSpinBox1Resopnse>* PrepareAsyncGetDoubleSpinBox1Raw(::grpc::ClientContext* context, const ::controller::GetSpinBox1Request& request, ::grpc::CompletionQueue* cq) override;
     const ::grpc::internal::RpcMethod rpcmethod_GetSpinBox1_;
+    const ::grpc::internal::RpcMethod rpcmethod_GetDoubleSpinBox1_;
   };
   static std::unique_ptr<Stub> NewStub(const std::shared_ptr< ::grpc::ChannelInterface>& channel, const ::grpc::StubOptions& options = ::grpc::StubOptions());
 
@@ -99,6 +126,7 @@ class Controller final {
     Service();
     virtual ~Service();
     virtual ::grpc::Status GetSpinBox1(::grpc::ServerContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ServerWriter< ::controller::GetSpinBox1Resopnse>* writer);
+    virtual ::grpc::Status GetDoubleSpinBox1(::grpc::ServerContext* context, const ::controller::GetSpinBox1Request* request, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* writer);
   };
   template <class BaseClass>
   class WithAsyncMethod_GetSpinBox1 : public BaseClass {
@@ -120,7 +148,27 @@ class Controller final {
       ::grpc::Service::RequestAsyncServerStreaming(0, context, request, writer, new_call_cq, notification_cq, tag);
     }
   };
-  typedef WithAsyncMethod_GetSpinBox1<Service > AsyncService;
+  template <class BaseClass>
+  class WithAsyncMethod_GetDoubleSpinBox1 : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithAsyncMethod_GetDoubleSpinBox1() {
+      ::grpc::Service::MarkMethodAsync(1);
+    }
+    ~WithAsyncMethod_GetDoubleSpinBox1() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status GetDoubleSpinBox1(::grpc::ServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestGetDoubleSpinBox1(::grpc::ServerContext* context, ::controller::GetSpinBox1Request* request, ::grpc::ServerAsyncWriter< ::controller::GetDoubleSpinBox1Resopnse>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncServerStreaming(1, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  typedef WithAsyncMethod_GetSpinBox1<WithAsyncMethod_GetDoubleSpinBox1<Service > > AsyncService;
   template <class BaseClass>
   class WithCallbackMethod_GetSpinBox1 : public BaseClass {
    private:
@@ -143,7 +191,29 @@ class Controller final {
     virtual ::grpc::ServerWriteReactor< ::controller::GetSpinBox1Resopnse>* GetSpinBox1(
       ::grpc::CallbackServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/)  { return nullptr; }
   };
-  typedef WithCallbackMethod_GetSpinBox1<Service > CallbackService;
+  template <class BaseClass>
+  class WithCallbackMethod_GetDoubleSpinBox1 : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithCallbackMethod_GetDoubleSpinBox1() {
+      ::grpc::Service::MarkMethodCallback(1,
+          new ::grpc::internal::CallbackServerStreamingHandler< ::controller::GetSpinBox1Request, ::controller::GetDoubleSpinBox1Resopnse>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const ::controller::GetSpinBox1Request* request) { return this->GetDoubleSpinBox1(context, request); }));
+    }
+    ~WithCallbackMethod_GetDoubleSpinBox1() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status GetDoubleSpinBox1(::grpc::ServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerWriteReactor< ::controller::GetDoubleSpinBox1Resopnse>* GetDoubleSpinBox1(
+      ::grpc::CallbackServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/)  { return nullptr; }
+  };
+  typedef WithCallbackMethod_GetSpinBox1<WithCallbackMethod_GetDoubleSpinBox1<Service > > CallbackService;
   typedef CallbackService ExperimentalCallbackService;
   template <class BaseClass>
   class WithGenericMethod_GetSpinBox1 : public BaseClass {
@@ -158,6 +228,23 @@ class Controller final {
     }
     // disable synchronous version of this method
     ::grpc::Status GetSpinBox1(::grpc::ServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/, ::grpc::ServerWriter< ::controller::GetSpinBox1Resopnse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+  };
+  template <class BaseClass>
+  class WithGenericMethod_GetDoubleSpinBox1 : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithGenericMethod_GetDoubleSpinBox1() {
+      ::grpc::Service::MarkMethodGeneric(1);
+    }
+    ~WithGenericMethod_GetDoubleSpinBox1() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status GetDoubleSpinBox1(::grpc::ServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* /*writer*/) override {
       abort();
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
@@ -183,6 +270,26 @@ class Controller final {
     }
   };
   template <class BaseClass>
+  class WithRawMethod_GetDoubleSpinBox1 : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawMethod_GetDoubleSpinBox1() {
+      ::grpc::Service::MarkMethodRaw(1);
+    }
+    ~WithRawMethod_GetDoubleSpinBox1() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status GetDoubleSpinBox1(::grpc::ServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    void RequestGetDoubleSpinBox1(::grpc::ServerContext* context, ::grpc::ByteBuffer* request, ::grpc::ServerAsyncWriter< ::grpc::ByteBuffer>* writer, ::grpc::CompletionQueue* new_call_cq, ::grpc::ServerCompletionQueue* notification_cq, void *tag) {
+      ::grpc::Service::RequestAsyncServerStreaming(1, context, request, writer, new_call_cq, notification_cq, tag);
+    }
+  };
+  template <class BaseClass>
   class WithRawCallbackMethod_GetSpinBox1 : public BaseClass {
    private:
     void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
@@ -202,6 +309,28 @@ class Controller final {
       return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
     }
     virtual ::grpc::ServerWriteReactor< ::grpc::ByteBuffer>* GetSpinBox1(
+      ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/)  { return nullptr; }
+  };
+  template <class BaseClass>
+  class WithRawCallbackMethod_GetDoubleSpinBox1 : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithRawCallbackMethod_GetDoubleSpinBox1() {
+      ::grpc::Service::MarkMethodRawCallback(1,
+          new ::grpc::internal::CallbackServerStreamingHandler< ::grpc::ByteBuffer, ::grpc::ByteBuffer>(
+            [this](
+                   ::grpc::CallbackServerContext* context, const::grpc::ByteBuffer* request) { return this->GetDoubleSpinBox1(context, request); }));
+    }
+    ~WithRawCallbackMethod_GetDoubleSpinBox1() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable synchronous version of this method
+    ::grpc::Status GetDoubleSpinBox1(::grpc::ServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    virtual ::grpc::ServerWriteReactor< ::grpc::ByteBuffer>* GetDoubleSpinBox1(
       ::grpc::CallbackServerContext* /*context*/, const ::grpc::ByteBuffer* /*request*/)  { return nullptr; }
   };
   typedef Service StreamedUnaryService;
@@ -232,8 +361,35 @@ class Controller final {
     // replace default version of method with split streamed
     virtual ::grpc::Status StreamedGetSpinBox1(::grpc::ServerContext* context, ::grpc::ServerSplitStreamer< ::controller::GetSpinBox1Request,::controller::GetSpinBox1Resopnse>* server_split_streamer) = 0;
   };
-  typedef WithSplitStreamingMethod_GetSpinBox1<Service > SplitStreamedService;
-  typedef WithSplitStreamingMethod_GetSpinBox1<Service > StreamedService;
+  template <class BaseClass>
+  class WithSplitStreamingMethod_GetDoubleSpinBox1 : public BaseClass {
+   private:
+    void BaseClassMustBeDerivedFromService(const Service* /*service*/) {}
+   public:
+    WithSplitStreamingMethod_GetDoubleSpinBox1() {
+      ::grpc::Service::MarkMethodStreamed(1,
+        new ::grpc::internal::SplitServerStreamingHandler<
+          ::controller::GetSpinBox1Request, ::controller::GetDoubleSpinBox1Resopnse>(
+            [this](::grpc::ServerContext* context,
+                   ::grpc::ServerSplitStreamer<
+                     ::controller::GetSpinBox1Request, ::controller::GetDoubleSpinBox1Resopnse>* streamer) {
+                       return this->StreamedGetDoubleSpinBox1(context,
+                         streamer);
+                  }));
+    }
+    ~WithSplitStreamingMethod_GetDoubleSpinBox1() override {
+      BaseClassMustBeDerivedFromService(this);
+    }
+    // disable regular version of this method
+    ::grpc::Status GetDoubleSpinBox1(::grpc::ServerContext* /*context*/, const ::controller::GetSpinBox1Request* /*request*/, ::grpc::ServerWriter< ::controller::GetDoubleSpinBox1Resopnse>* /*writer*/) override {
+      abort();
+      return ::grpc::Status(::grpc::StatusCode::UNIMPLEMENTED, "");
+    }
+    // replace default version of method with split streamed
+    virtual ::grpc::Status StreamedGetDoubleSpinBox1(::grpc::ServerContext* context, ::grpc::ServerSplitStreamer< ::controller::GetSpinBox1Request,::controller::GetDoubleSpinBox1Resopnse>* server_split_streamer) = 0;
+  };
+  typedef WithSplitStreamingMethod_GetSpinBox1<WithSplitStreamingMethod_GetDoubleSpinBox1<Service > > SplitStreamedService;
+  typedef WithSplitStreamingMethod_GetSpinBox1<WithSplitStreamingMethod_GetDoubleSpinBox1<Service > > StreamedService;
 };
 
 }  // namespace controller

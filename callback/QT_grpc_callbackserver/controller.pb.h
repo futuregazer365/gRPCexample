@@ -54,6 +54,10 @@ extern "C" {
 extern const ::google::protobuf::internal::DescriptorTable descriptor_table_controller_2eproto;
 }  // extern "C"
 namespace controller {
+class GetDoubleSpinBox1Resopnse;
+struct GetDoubleSpinBox1ResopnseDefaultTypeInternal;
+extern GetDoubleSpinBox1ResopnseDefaultTypeInternal _GetDoubleSpinBox1Resopnse_default_instance_;
+extern const ::google::protobuf::internal::ClassDataFull GetDoubleSpinBox1Resopnse_class_data_;
 class GetSpinBox1Request;
 struct GetSpinBox1RequestDefaultTypeInternal;
 extern GetSpinBox1RequestDefaultTypeInternal _GetSpinBox1Request_default_instance_;
@@ -410,6 +414,197 @@ class GetSpinBox1Request final : public ::google::protobuf::internal::ZeroFields
 };
 
 extern const ::google::protobuf::internal::ClassDataFull GetSpinBox1Request_class_data_;
+// -------------------------------------------------------------------
+
+class GetDoubleSpinBox1Resopnse final : public ::google::protobuf::Message
+/* @@protoc_insertion_point(class_definition:controller.GetDoubleSpinBox1Resopnse) */ {
+ public:
+  inline GetDoubleSpinBox1Resopnse() : GetDoubleSpinBox1Resopnse(nullptr) {}
+  ~GetDoubleSpinBox1Resopnse() PROTOBUF_FINAL;
+
+#if defined(PROTOBUF_CUSTOM_VTABLE)
+  void operator delete(GetDoubleSpinBox1Resopnse* PROTOBUF_NONNULL msg, std::destroying_delete_t) {
+    SharedDtor(*msg);
+    ::google::protobuf::internal::SizedDelete(msg, sizeof(GetDoubleSpinBox1Resopnse));
+  }
+#endif
+
+  template <typename = void>
+  explicit PROTOBUF_CONSTEXPR GetDoubleSpinBox1Resopnse(::google::protobuf::internal::ConstantInitialized);
+
+  inline GetDoubleSpinBox1Resopnse(const GetDoubleSpinBox1Resopnse& from) : GetDoubleSpinBox1Resopnse(nullptr, from) {}
+  inline GetDoubleSpinBox1Resopnse(GetDoubleSpinBox1Resopnse&& from) noexcept
+      : GetDoubleSpinBox1Resopnse(nullptr, ::std::move(from)) {}
+  inline GetDoubleSpinBox1Resopnse& operator=(const GetDoubleSpinBox1Resopnse& from) {
+    CopyFrom(from);
+    return *this;
+  }
+  inline GetDoubleSpinBox1Resopnse& operator=(GetDoubleSpinBox1Resopnse&& from) noexcept {
+    if (this == &from) return *this;
+    if (::google::protobuf::internal::CanMoveWithInternalSwap(GetArena(), from.GetArena())) {
+      InternalSwap(&from);
+    } else {
+      CopyFrom(from);
+    }
+    return *this;
+  }
+
+  inline const ::google::protobuf::UnknownFieldSet& unknown_fields() const
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.unknown_fields<::google::protobuf::UnknownFieldSet>(::google::protobuf::UnknownFieldSet::default_instance);
+  }
+  inline ::google::protobuf::UnknownFieldSet* PROTOBUF_NONNULL mutable_unknown_fields()
+      ABSL_ATTRIBUTE_LIFETIME_BOUND {
+    return _internal_metadata_.mutable_unknown_fields<::google::protobuf::UnknownFieldSet>();
+  }
+
+  static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL descriptor() {
+    return GetDescriptor();
+  }
+  static const ::google::protobuf::Descriptor* PROTOBUF_NONNULL GetDescriptor() {
+    return default_instance().GetMetadata().descriptor;
+  }
+  static const ::google::protobuf::Reflection* PROTOBUF_NONNULL GetReflection() {
+    return default_instance().GetMetadata().reflection;
+  }
+  static const GetDoubleSpinBox1Resopnse& default_instance() {
+    return *reinterpret_cast<const GetDoubleSpinBox1Resopnse*>(
+        &_GetDoubleSpinBox1Resopnse_default_instance_);
+  }
+  static constexpr int kIndexInFileMessages = 2;
+  friend void swap(GetDoubleSpinBox1Resopnse& a, GetDoubleSpinBox1Resopnse& b) { a.Swap(&b); }
+  inline void Swap(GetDoubleSpinBox1Resopnse* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    if (::google::protobuf::internal::CanUseInternalSwap(GetArena(), other->GetArena())) {
+      InternalSwap(other);
+    } else {
+      ::google::protobuf::internal::GenericSwap(this, other);
+    }
+  }
+  void UnsafeArenaSwap(GetDoubleSpinBox1Resopnse* PROTOBUF_NONNULL other) {
+    if (other == this) return;
+    ABSL_DCHECK(GetArena() == other->GetArena());
+    InternalSwap(other);
+  }
+
+  // implements Message ----------------------------------------------
+
+  GetDoubleSpinBox1Resopnse* PROTOBUF_NONNULL New(::google::protobuf::Arena* PROTOBUF_NULLABLE arena = nullptr) const {
+    return ::google::protobuf::Message::DefaultConstruct<GetDoubleSpinBox1Resopnse>(arena);
+  }
+  using ::google::protobuf::Message::CopyFrom;
+  void CopyFrom(const GetDoubleSpinBox1Resopnse& from);
+  using ::google::protobuf::Message::MergeFrom;
+  void MergeFrom(const GetDoubleSpinBox1Resopnse& from) { GetDoubleSpinBox1Resopnse::MergeImpl(*this, from); }
+
+  private:
+  static void MergeImpl(::google::protobuf::MessageLite& to_msg,
+                        const ::google::protobuf::MessageLite& from_msg);
+
+  public:
+  bool IsInitialized() const {
+    return true;
+  }
+  ABSL_ATTRIBUTE_REINITIALIZES void Clear() PROTOBUF_FINAL;
+  #if defined(PROTOBUF_CUSTOM_VTABLE)
+  private:
+  static ::size_t ByteSizeLong(const ::google::protobuf::MessageLite& msg);
+  static ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      const ::google::protobuf::MessageLite& msg, ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream);
+
+  public:
+  ::size_t ByteSizeLong() const { return ByteSizeLong(*this); }
+  ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const {
+    return _InternalSerialize(*this, target, stream);
+  }
+  #else   // PROTOBUF_CUSTOM_VTABLE
+  ::size_t ByteSizeLong() const final;
+  ::uint8_t* PROTOBUF_NONNULL _InternalSerialize(
+      ::uint8_t* PROTOBUF_NONNULL target,
+      ::google::protobuf::io::EpsCopyOutputStream* PROTOBUF_NONNULL stream) const final;
+  #endif  // PROTOBUF_CUSTOM_VTABLE
+  int GetCachedSize() const { return _impl_._cached_size_.Get(); }
+
+  private:
+  void SharedCtor(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static void SharedDtor(MessageLite& self);
+  void InternalSwap(GetDoubleSpinBox1Resopnse* PROTOBUF_NONNULL other);
+ private:
+  template <typename T>
+  friend ::absl::string_view(::google::protobuf::internal::GetAnyMessageName)();
+  static ::absl::string_view FullMessageName() { return "controller.GetDoubleSpinBox1Resopnse"; }
+
+ protected:
+  explicit GetDoubleSpinBox1Resopnse(::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  GetDoubleSpinBox1Resopnse(::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const GetDoubleSpinBox1Resopnse& from);
+  GetDoubleSpinBox1Resopnse(
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, GetDoubleSpinBox1Resopnse&& from) noexcept
+      : GetDoubleSpinBox1Resopnse(arena) {
+    *this = ::std::move(from);
+  }
+  const ::google::protobuf::internal::ClassData* PROTOBUF_NONNULL GetClassData() const PROTOBUF_FINAL;
+  static void* PROTOBUF_NONNULL PlacementNew_(
+      const void* PROTOBUF_NONNULL, void* PROTOBUF_NONNULL mem,
+      ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+  static constexpr auto InternalNewImpl_();
+
+ public:
+  static constexpr auto InternalGenerateClassData_();
+
+  ::google::protobuf::Metadata GetMetadata() const;
+  // nested types ----------------------------------------------------
+
+  // accessors -------------------------------------------------------
+  enum : int {
+    kDoublespinboxValueFieldNumber = 1,
+  };
+  // double doublespinbox_value = 1;
+  void clear_doublespinbox_value() ;
+  double doublespinbox_value() const;
+  void set_doublespinbox_value(double value);
+
+  private:
+  double _internal_doublespinbox_value() const;
+  void _internal_set_doublespinbox_value(double value);
+
+  public:
+  // @@protoc_insertion_point(class_scope:controller.GetDoubleSpinBox1Resopnse)
+ private:
+  class _Internal;
+  friend class ::google::protobuf::internal::TcParser;
+  static const ::google::protobuf::internal::TcParseTable<0, 1,
+                                   0, 0,
+                                   2>
+      _table_;
+
+  friend class ::google::protobuf::MessageLite;
+  friend class ::google::protobuf::Arena;
+  template <typename T>
+  friend class ::google::protobuf::Arena::InternalHelper;
+  using InternalArenaConstructable_ = void;
+  using DestructorSkippable_ = void;
+  struct Impl_ {
+    inline explicit constexpr Impl_(::google::protobuf::internal::ConstantInitialized) noexcept;
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena);
+    inline explicit Impl_(
+        ::google::protobuf::internal::InternalVisibility visibility,
+        ::google::protobuf::Arena* PROTOBUF_NULLABLE arena, const Impl_& from,
+        const GetDoubleSpinBox1Resopnse& from_msg);
+    ::google::protobuf::internal::HasBits<1> _has_bits_;
+    ::google::protobuf::internal::CachedSize _cached_size_;
+    double doublespinbox_value_;
+    PROTOBUF_TSAN_DECLARE_MEMBER
+  };
+  union { Impl_ _impl_; };
+  friend struct ::TableStruct_controller_2eproto;
+};
+
+extern const ::google::protobuf::internal::ClassDataFull GetDoubleSpinBox1Resopnse_class_data_;
 
 // ===================================================================
 
@@ -453,6 +648,34 @@ inline ::int32_t GetSpinBox1Resopnse::_internal_spinbox_value() const {
 inline void GetSpinBox1Resopnse::_internal_set_spinbox_value(::int32_t value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.spinbox_value_ = value;
+}
+
+// -------------------------------------------------------------------
+
+// GetDoubleSpinBox1Resopnse
+
+// double doublespinbox_value = 1;
+inline void GetDoubleSpinBox1Resopnse::clear_doublespinbox_value() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.doublespinbox_value_ = 0;
+  _impl_._has_bits_[0] &= ~0x00000001u;
+}
+inline double GetDoubleSpinBox1Resopnse::doublespinbox_value() const {
+  // @@protoc_insertion_point(field_get:controller.GetDoubleSpinBox1Resopnse.doublespinbox_value)
+  return _internal_doublespinbox_value();
+}
+inline void GetDoubleSpinBox1Resopnse::set_doublespinbox_value(double value) {
+  _internal_set_doublespinbox_value(value);
+  _impl_._has_bits_[0] |= 0x00000001u;
+  // @@protoc_insertion_point(field_set:controller.GetDoubleSpinBox1Resopnse.doublespinbox_value)
+}
+inline double GetDoubleSpinBox1Resopnse::_internal_doublespinbox_value() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.doublespinbox_value_;
+}
+inline void GetDoubleSpinBox1Resopnse::_internal_set_doublespinbox_value(double value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.doublespinbox_value_ = value;
 }
 
 #ifdef __GNUC__

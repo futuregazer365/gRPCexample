@@ -11,3 +11,4 @@ callback/x64/Debug
 *.obj
 /callback/QT_grpc_callbackclient/x64/Debug
 /callback/x64/Release
+/callback/QT_grpc_callbackserver/x64/Debug
