@@ -11,7 +11,8 @@ int main(int argc, char *argv[])
     ControllerClient client(channel);
     {
       auto reader = client.GetSpinBox1Async();
-      while (!reader->IsDone()) {
+      auto reader2 = client.GetDoubleSpinBox1Async();
+      while (!reader->IsDone() && !reader2->IsDone()) {
       }
     }
     std::cout << "1 GetSpinBox1Async completed." << std::endl;

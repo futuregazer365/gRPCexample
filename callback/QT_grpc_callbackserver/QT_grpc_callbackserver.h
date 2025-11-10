@@ -17,9 +17,12 @@ namespace Ui { class QT_grpc_callbackserverClass; };
 QT_END_NAMESPACE
 
 class GetSpinBox1Reactor
-    : public grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse> {
+    : public QObject, public grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse> 
+{
+  Q_OBJECT
+
  public:
-  GetSpinBox1Reactor();
+  GetSpinBox1Reactor(QObject* parent = nullptr);
   void OnDone() override;
   void OnCancel() override;
   void OnWriteDone(bool ok) override;
@@ -36,20 +39,23 @@ class GetSpinBox1Reactor
 
 
 class GetDoubleSpinBox1Reactor
-    : public grpc::ServerWriteReactor<controller::GetDoubleSpinBox1Resopnse> {
+    : public QObject,public grpc::ServerWriteReactor<controller::GetDoubleSpinBox1Resopnse>
+{
+  Q_OBJECT
+
  public:
-  GetDoubleSpinBox1Reactor();
+  explicit GetDoubleSpinBox1Reactor(QObject* parent = nullptr);
   void OnDone() override;
   void OnCancel() override;
   void OnWriteDone(bool ok) override;
-  void sendSpinBoxValue(int value);
+  void sendDoubleSpinBoxValue(double value);
 
  private:
   controller::GetDoubleSpinBox1Resopnse response;
   std::mutex writeMutex;     // 保护写入操作的线程安全
   bool hasNewValue = false;  // 是否有新值待发送
   bool isWriting = false;    // 是否正在写入
-  int latestValue = 0;       // 最新的值
+  double latestValue = 0;       // 最新的值
 };
 
 class ControllerServiceImpl : public controller::Controller::CallbackService {
@@ -57,6 +63,9 @@ class ControllerServiceImpl : public controller::Controller::CallbackService {
   grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* GetSpinBox1(
       grpc::CallbackServerContext* context,
       const controller::GetSpinBox1Request* request) override;
+  grpc::ServerWriteReactor<controller::GetDoubleSpinBox1Resopnse>*GetDoubleSpinBox1(
+      grpc::CallbackServerContext* context,
+                    const controller::GetSpinBox1Request* request) override;
 };
 
 class MonitorWorker : public QObject {
@@ -113,23 +122,17 @@ class QT_grpc_callbackserver : public QMainWindow
 public:
     QT_grpc_callbackserver(QWidget *parent = nullptr);
     ~QT_grpc_callbackserver();
-    void FinishCurrentReactorService(GetSpinBox1Reactor* reactor);
-    void FinsihAllReactorServices(); 
-    void AddReactor(quint64 id, GetSpinBox1Reactor* reactor);
-    void RemoveReactor(quint64 id);
-    void RemoveReactor(GetSpinBox1Reactor* reactor);
-    mutable std::mutex reactorMapMutex;  // 保护reactorMapMutex的线程安全
     void SetuiTextEditAppend(const QString& text);
     Q_INVOKABLE qint64 getSpinBoxValue();
     Q_INVOKABLE double getDoubleSpinBoxValue();
    public slots:
-    void on_receive_qspinbox_valueChanged(int value);
     void on_shutdownButton_clicked();
     void onValueChanged(const QString& key, QVariant oldValue,
                         QVariant newValue);
     void stopMonitoring();
    signals:
     void send_value_changed(int value);
+    void send_double_value_changed(double value);
     void serverShutdownComplete();
     void shutdownRequested();
     
@@ -139,7 +142,6 @@ public:
     void runServer();
     void runMonitor();
     std::unique_ptr<grpc::Server> server;
-    QMap<quint64, GetSpinBox1Reactor*> reactorMap;  // 保存所有活跃的reactor
     QThread *serverThread;
 
     QThread* m_workerThread;

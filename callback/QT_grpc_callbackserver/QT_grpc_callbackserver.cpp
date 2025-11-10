@@ -14,10 +14,11 @@ QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
     ui(new Ui::QT_grpc_callbackserverClass())
 {
     ui->setupUi(this);
-    connect(ui->spinBox, &QSpinBox::valueChanged, this,
-          &QT_grpc_callbackserver::on_receive_qspinbox_valueChanged);
     connect(ui->pushButton, &QPushButton::clicked, this,
             &QT_grpc_callbackserver::on_shutdownButton_clicked);
+    connect(ui->spinBox, &QSpinBox::valueChanged, this,
+            &QT_grpc_callbackserver::send_value_changed);
+    connect(ui->doubleSpinBox, &QDoubleSpinBox::valueChanged, this,&QT_grpc_callbackserver::send_double_value_changed);
     connect(this, &QT_grpc_callbackserver::serverShutdownComplete, [this]() {
         ui->textEdit->append("Server shutdown complete.");
         ui->pushButton->setEnabled(true);
@@ -26,24 +27,6 @@ QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
     mainWindowPtr = this;  // 初始化全局指针
     runServer();// 启动gRPC服务器,基于QT界面事件触发的
     runMonitor();          // 启动监视器
-    // 将worker移动到线程
-    //m_worker->moveToThread(m_workerThread);
-    // 启动线程并开始监视
-    //m_workerThread->start();
-    //QMetaObject::invokeMethod(m_worker, "startMonitoring",
-                              //Q_ARG(int, 50));  // 50ms间隔
-
-    //m_workerThread = QThread::create([this]() 
-    //{
-    //  auto spinBoxValueGetter = [this]() -> int64_t {
-    //    return static_cast<int64_t>(ui->spinBox->value());
-    //  };
-    //  auto monitorWorker = new MonitorWorker(spinBoxValueGetter, this);
-    //  m_worker = new MonitorWorker(spinBoxValueGetter, this);
-    //  QMetaObject::invokeMethod(m_worker, "startMonitoring",
-    //                            Q_ARG(int, 50));  // 50ms间隔
-    //  m_workerThread->start();
-    //});
 }
 
 QT_grpc_callbackserver::~QT_grpc_callbackserver()
@@ -70,51 +53,6 @@ void QT_grpc_callbackserver::onValueChanged(const QString& key,
   // 更新UI
 }
 
-void QT_grpc_callbackserver::FinishCurrentReactorService(
-    GetSpinBox1Reactor* reactor) 
-{ 
-    std::lock_guard<std::mutex> lock(reactorMapMutex);
-    for (auto it = reactorMap.begin(); it != reactorMap.end(); ++it) {
-    if (it.value() == reactor) {
-        it.value()->Finish(grpc::Status::OK);
-      break;
-    }
-  }
-}
-
-void QT_grpc_callbackserver::FinsihAllReactorServices() 
-{
-    std::lock_guard<std::mutex> lock(reactorMapMutex);
-    for (auto it = reactorMap.begin(); it != reactorMap.end(); ++it) {
-        it.value()->Finish(grpc::Status::OK);
-    }
-}
-
-void QT_grpc_callbackserver::AddReactor(quint64 id,
-                                        GetSpinBox1Reactor* reactor) 
-{
-  std::lock_guard<std::mutex> lock(reactorMapMutex);
-    reactorMap[id] = reactor;
-}
-
-void QT_grpc_callbackserver::RemoveReactor(quint64 id) 
-{ 
-    std::lock_guard<std::mutex> lock(reactorMapMutex);
-    reactorMap.erase(reactorMap.find(id));
-}
-
-void QT_grpc_callbackserver::RemoveReactor(GetSpinBox1Reactor* reactor)
-{
-  std::lock_guard<std::mutex> lock(reactorMapMutex);
-    for (auto it = reactorMap.begin(); it != reactorMap.end(); ++it) {
-        if (it.value() == reactor) {
-            reactorMap.erase(it);
-            break;
-        }
-    }
-
-}
-
 void QT_grpc_callbackserver::SetuiTextEditAppend(const QString& text) 
 {
   ui->textEdit->append(text);
@@ -132,15 +70,10 @@ double QT_grpc_callbackserver::getDoubleSpinBoxValue()
 
 void QT_grpc_callbackserver::on_shutdownButton_clicked() 
 {
-    std::unique_lock<std::mutex> lock(reactorMapMutex);
-    if (reactorMap.size()) {
-      lock.unlock();
-      ui->pushButton->setEnabled(false);  // 防止重复点击
-      ui->textEdit->append("Shutting down server...");
-      FinsihAllReactorServices();
-      ui->textEdit->append("Shutdown initiated (will complete shortly)...");
-      emit shutdownRequested();
-    }  
+    ui->pushButton->setEnabled(false);  // 防止重复点击
+    ui->textEdit->append("Shutting down server...");
+    ui->textEdit->append("Shutdown initiated (will complete shortly)...");
+    emit shutdownRequested();
 }
 
 void QT_grpc_callbackserver::runServer() 
@@ -233,41 +166,25 @@ void QT_grpc_callbackserver::runMonitor()
 
 }
 
-void QT_grpc_callbackserver::on_receive_qspinbox_valueChanged(int value) 
-{
-    QString str = QString::number(value);
-    std::lock_guard<std::mutex> lock(reactorMapMutex);
-    if (reactorMap.size()) {
-        ui->textEdit->append(QString(u8"Has send message: ") + str);
-        for (auto it = reactorMap.begin(); it != reactorMap.end(); it++) {
-        it.value()->sendSpinBoxValue(value);  // 触发gRPC流式写入
-        }
-    } else {
-        ui->textEdit->append(QString(u8"Client is not connected ") + str);
-    }
-}
-
-GetSpinBox1Reactor::GetSpinBox1Reactor()
+GetSpinBox1Reactor::GetSpinBox1Reactor(QObject* parent) : QObject(parent)
 {
     std::cout << "Client subscribed for GetSpinBox1Reactor (Async Reactor)." << std::endl;
+  if (mainWindowPtr) {
+      QObject::connect(mainWindowPtr,
+                       &QT_grpc_callbackserver::send_value_changed, this, &GetSpinBox1Reactor::sendSpinBoxValue,
+                     Qt::DirectConnection);
+  }
+
 }
 
 void GetSpinBox1Reactor::OnDone() 
 { 
-    if (mainWindowPtr) {
-      //mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
-      mainWindowPtr->RemoveReactor(this);    // 从map中移除
-    }
     delete this;
 }
 
 void GetSpinBox1Reactor::OnCancel()
 {
-  if (mainWindowPtr) {
-    //mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
-    mainWindowPtr->RemoveReactor(this); 
     Finish(grpc::Status::OK);
-  }
 }
 
 void GetSpinBox1Reactor::OnWriteDone(bool ok) 
@@ -294,29 +211,74 @@ void GetSpinBox1Reactor::OnWriteDone(bool ok)
   }
 }
 
-GetDoubleSpinBox1Reactor::GetDoubleSpinBox1Reactor() 
+GetDoubleSpinBox1Reactor::GetDoubleSpinBox1Reactor(QObject* parent)
+    : QObject(parent),
+      grpc::ServerWriteReactor<controller::GetDoubleSpinBox1Resopnse>() 
 {
   std::cout << "Client subscribed for GetDoubleSpinBox1Reactor (Async Reactor)."
             << std::endl;
+  QObject::connect(
+      mainWindowPtr, &QT_grpc_callbackserver::send_double_value_changed,
+                   this, &GetDoubleSpinBox1Reactor::sendDoubleSpinBoxValue,Qt::DirectConnection);
 }
 
 void GetDoubleSpinBox1Reactor::OnDone() 
 {
-  if (mainWindowPtr) {
-    // mainWindowPtr->ClearCurrentReactor();  // 通知UI清除引用
-    mainWindowPtr->RemoveReactor(this);  // 从map中移除
-  }
   delete this;
 }
 
-void GetDoubleSpinBox1Reactor::OnCancel() {}
+void GetDoubleSpinBox1Reactor::OnCancel() 
+{
+  Finish(grpc::Status::OK);
+}
 
-void GetDoubleSpinBox1Reactor::OnWriteDone(bool ok) {}
+void GetDoubleSpinBox1Reactor::OnWriteDone(bool ok)
+{
+  if (!ok) {
+    Finish(grpc::Status::OK);
+    return;
+  }
+  bool shouldStartWrite = false;
+  double valueToWrite = 0;
+  {
+    std::lock_guard<std::mutex> lock(writeMutex);
+    if (hasNewValue) {
+      valueToWrite = latestValue;
+      hasNewValue = false;
+      shouldStartWrite = true;
+    } else {
+      isWriting = false;
+    }
+  }
+  if (shouldStartWrite) {
+    response.set_doublespinbox_value(valueToWrite);
+    StartWrite(&response);
+  }
+}
 
-void GetSpinBox1Reactor::sendSpinBoxValue(int value) {
+void GetDoubleSpinBox1Reactor::sendDoubleSpinBoxValue(double value) 
+{
   bool shouldStartWrite = false;
   {
     std::lock_guard<std::mutex> lock(writeMutex);
+    latestValue = value;
+    hasNewValue = true;
+    if (!isWriting) {
+      isWriting = true;
+      hasNewValue = false;
+      shouldStartWrite = true;
+    }
+  }
+  if (shouldStartWrite) {
+    response.set_doublespinbox_value(value);
+    StartWrite(&response);
+  }
+}
+
+void GetSpinBox1Reactor::sendSpinBoxValue(int value) {
+  bool shouldStartWrite = false;  // 是否需要启动写操作
+  {                               // 总的来说就是避免多次写入冲突，grpc使用规范
+    std::lock_guard<std::mutex> lock(writeMutex);  // 保护写入操作的线程安全
     latestValue = value;
     hasNewValue = true;
     if (!isWriting) {
@@ -338,8 +300,16 @@ grpc::ServerWriteReactor<controller::GetSpinBox1Resopnse>* ControllerServiceImpl
 {
   // 创建reactor时传入QT_grpc_callbackserver指针
     auto reactor = new GetSpinBox1Reactor();
-    mainWindowPtr->AddReactor(reinterpret_cast<quint64>(reactor), reactor);
     return reactor;
+}
+
+grpc::ServerWriteReactor<controller::GetDoubleSpinBox1Resopnse>*
+ControllerServiceImpl::GetDoubleSpinBox1(
+    grpc::CallbackServerContext* context,
+    const controller::GetSpinBox1Request* request) 
+{
+  auto reactor = new GetDoubleSpinBox1Reactor();
+  return reactor;
 }
 
 MonitorWorker::MonitorWorker() {}
