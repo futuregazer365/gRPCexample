@@ -145,7 +145,7 @@ public:
     QThread *serverThread;
 
     QThread* m_workerThread;
-    MonitorWorker* m_worker;
+    //MonitorWorker* m_worker;
 };
 
 

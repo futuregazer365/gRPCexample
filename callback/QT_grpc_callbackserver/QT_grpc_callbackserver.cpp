@@ -37,8 +37,8 @@ QT_grpc_callbackserver::~QT_grpc_callbackserver()
 }
 
 void QT_grpc_callbackserver::stopMonitoring() {
-  if (m_worker) {
-    m_worker->stopAllMonitoring();
+  if (MonitorWorker::getInstance()) {
+    MonitorWorker::getInstance()->stopAllMonitoring();
   }
   if (m_workerThread && m_workerThread->isRunning()) {
     m_workerThread->quit();
