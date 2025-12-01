@@ -15,14 +15,18 @@ QT_grpc_callbackserver::QT_grpc_callbackserver(QWidget *parent)
 {
     ui->setupUi(this);
     connect(ui->pushButton, &QPushButton::clicked, this,
-            &QT_grpc_callbackserver::on_shutdownButton_clicked);
+        &QT_grpc_callbackserver::on_shutdownButton_clicked);  // 连接关闭按钮
     connect(ui->spinBox, &QSpinBox::valueChanged, this,
-            &QT_grpc_callbackserver::send_value_changed);
-    connect(ui->doubleSpinBox, &QDoubleSpinBox::valueChanged, this,&QT_grpc_callbackserver::send_double_value_changed);
+            &QT_grpc_callbackserver::send_value_changed);  // 连接 spinBox
+                                                           // 值变化信号
+    //connect(ui->doubleSpinBox, &QDoubleSpinBox::valueChanged, this,&QT_grpc_callbackserver::send_double_value_changed);// 连接 doubleSpinBox
+                                                              // 值变化信号
+    // 信号流动路径
+    // ：QDoubleSpinBox::valueChanged-》QT_grpc_callbackserver::send_double_value_changed-》GetDoubleSpinBox1Reactor::sendDoubleSpinBoxValue
     connect(this, &QT_grpc_callbackserver::serverShutdownComplete, [this]() {
         ui->textEdit->append("Server shutdown complete.");
         ui->pushButton->setEnabled(true);
-    });
+    });  // 连接服务器关闭完成信号
 
     mainWindowPtr = this;  // 初始化全局指针
     runServer();// 启动gRPC服务器,基于QT界面事件触发的
@@ -144,6 +148,16 @@ void QT_grpc_callbackserver::runMonitor()
   // 信号槽使用队列连接，保证跨线程安全
   connect(MonitorWorker::getInstance(), &MonitorWorker::valueChanged, this,
           &QT_grpc_callbackserver::onValueChanged, Qt::QueuedConnection);
+  connect(
+      MonitorWorker::getInstance(), &MonitorWorker::valueChanged, this,
+      [this](const QString& key, const QVariant& oldValue,
+             const QVariant& newValue) {
+        if (key == "doublespinbox1") {  // 检查是否是double spinbox的更新
+          double value = newValue.toDouble();
+          send_double_value_changed(value);
+        }
+      },
+      Qt::QueuedConnection);
   connect(
       MonitorWorker::getInstance(), &MonitorWorker::errorOccurred, this,
       [this](const QString& msg) { ui->textEdit->append(msg); },
@@ -361,7 +375,7 @@ MonitorWorker* MonitorWorker::getInstance()
 void MonitorWorker::registerValueGetter(const QString& key,
                                         std::function<QVariant()> getter) 
 {
-  QMutexLocker locker(&m_mutex);
+  QMutexLocker locker(&m_mapMutex);
   if (!m_valueGetters.contains(key)) {
     m_valueGetters[key] = getter;
     m_monitoringFlags[key] = false;
