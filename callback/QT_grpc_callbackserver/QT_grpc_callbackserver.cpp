@@ -459,54 +459,130 @@ void MonitorWorker::stopAllMonitoring()
   }
 }
 
+//void MonitorWorker::checkValue() {
+//  QMutexLocker locker(&m_mapMutex);
+//  for (auto it = m_monitoringFlags.begin(); it != m_monitoringFlags.end();
+//       ++it) 
+//  {
+//    const QString& key = it.key();
+//    if (!it.value() || !m_valueGetters.contains(key)) {  // 未启用监控或未注册获取函数
+//      continue;
+//    }
+//    // 释放锁以便获取值（避免在持有锁时执行可能耗时的操作）
+//    locker.unlock();
+//
+//    try 
+//    {
+//      QVariant currentValue = m_valueGetters[key]();  // 调用函数获取当前值
+//      QMutexLocker relocker(&m_mapMutex);
+//      QVariant last = m_lastValues.value(key);
+//      if (!last.isValid() || currentValue != last) {
+//        QVariant oldValue = last;
+//        m_lastValues[key] = currentValue;
+//
+//        // 释放锁以便发出信号
+//        relocker.unlock();
+//        emit valueChanged(key, oldValue, currentValue);
+//      }
+//    } catch (const std::exception& e)
+//    {
+//      emit errorOccurred("Error checking value for " + key + ": " +
+//                         QString::fromStdString(e.what()));
+//    } catch (...) {
+//      emit errorOccurred("Unknown error checking value for " + key);
+//    }
+//    locker.relock();
+//  }
+//  // 重新检查是否有活动的监控（可能在检查过程中状态已改变）
+//  bool hasActive = false;
+//  for (const auto& flag : m_monitoringFlags) {
+//    if (flag) {
+//      hasActive = true;
+//      break;
+//    }
+//  }
+//
+//  if (hasActive) {
+//    // 使用统一的 m_intervalMs 安排下一次检查
+//    QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
+//  } else {
+//    // emit finished();// 所有监控已停止，发出 finished 信号，可选
+//  }
+//}
+
 void MonitorWorker::checkValue() {
-  QMutexLocker locker(&m_mapMutex);
-  for (auto it = m_monitoringFlags.begin(); it != m_monitoringFlags.end();
-       ++it) 
+  /*
+  1. 先在锁内获取需要检查的键列表和获取器函数（复制函数对象）
+  m_valueGetters存储函数对象会被调用，可能会产生跨线程调用，造成死锁或性能问题
+
+  auto spinBoxValueGetter = [this]() -> QVariant { qint64 value = 0;
+    QMetaObject::invokeMethod(this, "getSpinBoxValue",
+                              Qt::BlockingQueuedConnection,
+                              Q_RETURN_ARG(qint64, value));
+    return QVariant::fromValue(value);
+  };//包装函数对象
+  QMutexLocker locker(&m_mapMutex); // 锁定映射数据结构
+  QVariant currentValue = m_valueGetters[key]();//调用函数对象获取值，此函数对象会跨线程调用QT_grpc_callbackserver的方法（invokeMethod）
+  此时UI线程会尝试获取m_mapMutex锁
+  但MonitorWorker所在线程已获取锁，等待m_valueGetters[key]()调用完毕，造成死锁
+
+  **锁内只做必要数据复制，锁外执行实际操作**
+  */ 
+
+  QMap<QString, std::function<QVariant()>> gettersToCheck;
   {
-    const QString& key = it.key();
-    if (!it.value() || !m_valueGetters.contains(key)) {  // 未启用监控或未注册获取函数
-      continue;
-    }
-    // 释放锁以便获取值（避免在持有锁时执行可能耗时的操作）
-    locker.unlock();
-
-    try 
-    {
-      QVariant currentValue = m_valueGetters[key]();  // 调用函数获取当前值
-      QMutexLocker relocker(&m_mapMutex);
-      QVariant last = m_lastValues.value(key);
-      if (!last.isValid() || currentValue != last) {
-        QVariant oldValue = last;
-        m_lastValues[key] = currentValue;
-
-        // 释放锁以便发出信号
-        relocker.unlock();
-        emit valueChanged(key, oldValue, currentValue);
+    QMutexLocker locker(&m_mapMutex);
+    for (auto it = m_monitoringFlags.begin(); it != m_monitoringFlags.end();
+         ++it) {
+      if (it.value() && m_valueGetters.contains(it.key())) {
+        gettersToCheck.insert(it.key(), m_valueGetters[it.key()]);
       }
-    } catch (const std::exception& e)
-    {
-      emit errorOccurred("Error checking value for " + key + ": " +
+    }
+  }
+
+  // 2. 无锁状态下执行获取器函数
+  QMap<QString, QVariant> currentValues;
+  for (auto it = gettersToCheck.begin(); it != gettersToCheck.end(); ++it) {
+    try {
+      currentValues.insert(it.key(), it.value()());
+    } catch (const std::exception& e) {
+      emit errorOccurred("Error checking value for " + it.key() + ": " +
                          QString::fromStdString(e.what()));
     } catch (...) {
-      emit errorOccurred("Unknown error checking value for " + key);
+      emit errorOccurred("Unknown error checking value for " + it.key());
     }
-    locker.relock();
   }
-  // 重新检查是否有活动的监控（可能在检查过程中状态已改变）
+  // 3. 检查值变化并更新（在锁内）
+  QList<QPair<QString, QPair<QVariant, QVariant>>> changedValues;
+  {
+    QMutexLocker locker(&m_mapMutex);
+    for (auto it = currentValues.begin(); it != currentValues.end(); ++it) {
+      const QString& key = it.key();
+      const QVariant& currentValue = it.value();
+      QVariant last = m_lastValues.value(key);
+      if (!last.isValid() || currentValue != last) {
+        changedValues.append(qMakePair(key, qMakePair(last, currentValue)));
+        m_lastValues[key] = currentValue;
+      }
+    }
+  }
+  // 4. 无锁状态下发出变化信号
+  for (const auto& change : changedValues) {
+    emit valueChanged(change.first, change.second.first, change.second.second);
+  }
+  // 5. 检查是否有活动监控并安排下一次检查
   bool hasActive = false;
-  for (const auto& flag : m_monitoringFlags) {
-    if (flag) {
-      hasActive = true;
-      break;
+  {
+    QMutexLocker locker(&m_mapMutex);
+    for (const auto& flag : m_monitoringFlags.values()) {
+      if (flag) {
+        hasActive = true;
+        break;
+      }
     }
-  }
-
-  if (hasActive) {
-    // 使用统一的 m_intervalMs 安排下一次检查
-    QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
-  } else {
-    // emit finished();// 所有监控已停止，发出 finished 信号，可选
+    if (hasActive) {
+      QTimer::singleShot(m_intervalMs, this, &MonitorWorker::checkValue);
+    }
   }
 }
 
