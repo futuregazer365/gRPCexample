@@ -90,7 +90,8 @@ class MonitorWorker : public QObject {
                            std::function<QVariant()> getter);
  public slots:
   // 开始监视指定键的值变化
-  void startMonitoring(int intervalMs = 100);
+  void startAllMonitoring(int intervalMs = 100);
+  void startMonitoring(const QString& key, int intervalMs = 100);
   void stopMonitoring(const QString& key);
   void stopAllMonitoring();
  signals:
@@ -127,6 +128,7 @@ public:
     Q_INVOKABLE double getDoubleSpinBoxValue();
    public slots:
     void on_shutdownButton_clicked();
+    void on_pushButton2_clicked();
     void onValueChanged(const QString& key, QVariant oldValue,
                         QVariant newValue);
     void stopMonitoring();
