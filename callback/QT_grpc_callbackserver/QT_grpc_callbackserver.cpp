@@ -147,7 +147,7 @@ void QT_grpc_callbackserver::runMonitor()
 {
   //注意：
   //1、父对象在另一个线程，不能作为子对象的 parent
-  //2、跨线程访问 UI 元素是不安全的，需要通过信号槽机制进行通信，或invokeMethod
+  //2、跨线程访问 UI 元素是不安全的，需要通过信号槽机制进行通信，或invokeMethod，此处需特别注意，容易造成死锁
   m_workerThread = new QThread(this);
 
   auto spinBoxValueGetter = [this]() -> QVariant {
@@ -173,7 +173,7 @@ void QT_grpc_callbackserver::runMonitor()
 
   // 信号槽使用队列连接，保证跨线程安全
   connect(MonitorWorker::getInstance(), &MonitorWorker::valueChanged, this,
-          &QT_grpc_callbackserver::onValueChanged, Qt::QueuedConnection);
+          &QT_grpc_callbackserver::onValueChanged, Qt::QueuedConnection);//链接将变量修改信息传递到ui
   connect(
       MonitorWorker::getInstance(), &MonitorWorker::valueChanged, this,
       [this](const QString& key, const QVariant& oldValue,
@@ -188,7 +188,7 @@ void QT_grpc_callbackserver::runMonitor()
   connect(
       MonitorWorker::getInstance(), &MonitorWorker::errorOccurred, this,
       [this](const QString& msg) { ui->textEdit->append(msg); },
-      Qt::QueuedConnection);
+      Qt::QueuedConnection);//链接将错误信息传递到UI
 
   // 线程结束时 delete worker（在 worker 所在线程安全触发 deleteLater）
   connect(m_workerThread, &QThread::finished, MonitorWorker::getInstance(),
